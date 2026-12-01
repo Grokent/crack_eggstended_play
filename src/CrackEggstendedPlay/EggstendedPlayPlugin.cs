@@ -3,6 +3,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace CrackEggstendedPlay
@@ -11,18 +12,18 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static EggstendedPlayPlugin Instance;
         internal static ManualLogSource Log;
 
         internal static ConfigEntry<bool> VerboseLogging;
-        internal static ConfigEntry<bool> EnableKeys;
         internal static ConfigEntry<float> CreditsSkipHoldSeconds;
         internal static ConfigEntry<float> CreditsFallbackSeconds;
         internal static ConfigEntry<bool> FastCredits;
         internal static ConfigEntry<float> EggTotalHeight;
         internal static ConfigEntry<bool> RobinEggShell;
+        internal static ConfigEntry<string> ShellPalette;
         internal static ConfigEntry<string> EggBaseColor;
         internal static ConfigEntry<string> EggBaseDark;
         internal static ConfigEntry<string> EggBaseLight;
@@ -32,6 +33,8 @@ namespace CrackEggstendedPlay
         internal static ConfigEntry<float> EggReleaseHeightExtra;
         internal static ConfigEntry<float> EggMottle;
         internal static ConfigEntry<float> EggNormalStrength;
+        internal static ConfigEntry<bool> DecalsEnabled;
+        internal static ConfigEntry<bool> DecalsRandom;
         internal static ConfigEntry<float> EggStandRadiusScale;
         internal static ConfigEntry<float> EggStandHeightScale;
         internal static ConfigEntry<bool> BypassReaderEnabled;
@@ -54,9 +57,6 @@ namespace CrackEggstendedPlay
             VerboseLogging = Config.Bind(
                 "Debug", "VerboseLogging", false,
                 "Log overtime state transitions and save/reset steps.");
-            EnableKeys = Config.Bind(
-                "Debug", "EnableKeys", false,
-                "Enable the B / N test keys (force the cooked or escaped ending). Off by default; the lab-computer console (DOUBLESHIFT) is always available instead.");
             CreditsSkipHoldSeconds = Config.Bind(
                 "Credits", "SkipHoldSeconds", 1.2f,
                 "How long Space (or gamepad South) must be held to skip the ending credits.");
@@ -71,7 +71,13 @@ namespace CrackEggstendedPlay
                 "Overtime egg height in metres. The vanilla story egg is 21 m. Width is never changed.");
             RobinEggShell = Config.Bind(
                 "Shell", "RobinEgg", true,
-                "Recolour the overtime egg shell to a robin's-egg blue with reddish speckles.");
+                "Recolour the overtime egg shell. Off leaves the vanilla shell. When on, the Palette key chooses the look.");
+            ShellPalette = Config.Bind(
+                "Shell", "Palette", "random",
+                "Shell look: robin (pale blue, rust speckles), redbird (white, bright red speckles), " +
+                "phoenix (white with yellow mottling and orange speckles), alien (cyan shell), " +
+                "custom (uses the BaseColor/SpeckleColor/Mottle keys below), or random " +
+                "(robin, redbird, phoenix or alien chosen per egg).");
             EggBaseColor = Config.Bind("Shell", "BaseColor", "#BFE9EC", "Robin egg base colour (HTML hex).");
             EggBaseDark = Config.Bind("Shell", "BaseColorDark", "#A8DDE2", "Robin egg shadow colour (HTML hex).");
             EggBaseLight = Config.Bind("Shell", "BaseColorLight", "#DDF6F7", "Robin egg highlight colour (HTML hex).");
@@ -105,7 +111,12 @@ namespace CrackEggstendedPlay
             EggNormalStrength = Config.Bind(
                 "Shell", "NormalStrength", 0.2f,
                 "Surface normal strength. Lower flattens the black mottled shading.");
-
+            DecalsEnabled = Config.Bind(
+                "Decal", "Enabled", true,
+                "Apply a decal matching the palette (alien glyphs, phoenix embers).");
+            DecalsRandom = Config.Bind(
+                "Decal", "Random", true,
+                "Pick a sheet at random for each new egg.");
             Log.LogInfo(
                 $"[Config] EggHeight={EggTotalHeight.Value:0.###}, StandRadius={EggStandRadiusScale.Value:0.###}, " +
                 $"Base={EggBaseColor.Value}, Mottle={EggMottle.Value:0.###}, Normal={EggNormalStrength.Value:0.###}, " +
@@ -115,6 +126,7 @@ namespace CrackEggstendedPlay
             new Harmony(Guid).PatchAll();
             OvertimeFlow.Init();
             SelfCheck.Run();
+            EggDecals.Audit();
             EggPalette.Init();
             SceneManager.sceneLoaded += OnSceneLoaded;
             Log.LogInfo("Eggstended Play loaded.");
@@ -140,7 +152,6 @@ namespace CrackEggstendedPlay
         {
             OvertimeFlow.EnsureHandlers();
             PuzzleBypassFlow.Update();
-            DebugControl.Update();
         }
 
         internal static void Verbose(string message)

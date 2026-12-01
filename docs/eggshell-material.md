@@ -119,6 +119,27 @@ Worth stating plainly, because it is the assumption people arrive with:
   synchronises a palette to other players; a host with a custom shell and a client without
   will see two different eggs.
 
+## 5b. Decal layers: tried and rejected
+
+Two attempts at arbitrary shell art, both removed. Recorded so nobody spends another
+afternoon on them.
+
+1. **The game's `_EggTexture` overlay.** `EggSkin` paints the whole egg with a global
+   texture plus `_EggTextureAmount`, which is how the seasonal jack-o'-lantern works.
+   Pointing that at a generated gradient or crop-circle texture produced a flat tint:
+   on this shell the overlay samples almost uniformly, so patterns collapse into one
+   colour.
+2. **A decal mesh we build ourselves.** Merging every shell chunk into one mesh at
+   1.004x, with a mod-owned unlit transparent material and UVs recomputed in root
+   space, renders correctly — the mapping works. But shell damage **removes shell
+   geometry chunk by chunk**, so the decal keeps floating over the exposed inner
+   layers instead of chipping away with them. Hiding or rebuilding decal patches per
+   peel event would still leave markings over holes, because the decal has no depth.
+
+The conclusion is the same one the scrapped player coat reached: anything that has to
+behave like the shell must live inside the shell's own material and geometry. A layer
+on top can only decorate an intact surface.
+
 ## 6. Recipe
 
 Minimal working recolour, in order:

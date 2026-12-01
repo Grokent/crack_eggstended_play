@@ -56,6 +56,10 @@ namespace CrackEggstendedPlay
                 return;
             }
 
+            _resolvedLook = ResolveLook(out string chosenName);
+            ActivePaletteName = chosenName;
+            EggstendedPlayPlugin.Log?.LogInfo($"[Shell] palette chosen: {chosenName}.");
+
             Material shellMat = Recolour(source, "MAT_EggShell_Overtime");
             Material peelSource = peelField?.GetValue(shell) as Material;
             Material peelMat = peelSource != null ? Recolour(peelSource, "MAT_EggShell_Peelable_Overtime") : shellMat;
@@ -69,8 +73,11 @@ namespace CrackEggstendedPlay
             _peelMat = peelMat;
             _appliedTo = shell;
             RefreshRenderers(shell);
+            EggDecals.ApplyForPalette(chosenName);
+            FleshTint.ApplyForPalette(chosenName);
+            LogMaterialOnce(shellMat);
             EggstendedPlayPlugin.Log?.LogInfo(
-                $"[Shell] robin palette: source={source.name}, hasBase={shellMat.HasProperty("_BaseColor")}, " +
+                $"[Shell] palette applied: source={source.name}, hasBase={shellMat.HasProperty("_BaseColor")}, " +
                 $"base={shellMat.GetColor("_BaseColor")}, speckle={shellMat.GetColor("_SurfaceColor1")}, " +
                 $"scale {EggstendedPlayPlugin.EggSpeckleScale2.Value:0.#}.");
         }
@@ -131,6 +138,32 @@ namespace CrackEggstendedPlay
                     touched++;
                 }
             }
+
+            if (touched == 0)
+            {
+                // After a checkpoint reload the shell can sit under a root this manager no
+                // longer sees. Fall back to sweeping every renderer that still carries an
+                // EggShell material.
+                foreach (MeshRenderer renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                {
+                    Material current = renderer != null ? renderer.sharedMaterial : null;
+                    if (current == null)
+                    {
+                        continue;
+                    }
+                    string n = current.name;
+                    if (n.IndexOf("EggShell_Peelable", System.StringComparison.Ordinal) >= 0 && peelMat != null)
+                    {
+                        renderer.sharedMaterial = peelMat;
+                        touched++;
+                    }
+                    else if (n.IndexOf("EggShell", System.StringComparison.Ordinal) >= 0)
+                    {
+                        renderer.sharedMaterial = shellMat;
+                        touched++;
+                    }
+                }
+            }
             EggstendedPlayPlugin.Log?.LogInfo(
                 $"[Shell] refreshed {touched} renderer(s) under {root.name}" +
                 (sample != null ? $"; first {sample}" : "") + ".");
@@ -144,35 +177,210 @@ namespace CrackEggstendedPlay
             };
             Made.Add(mat);
 
-            Color baseCol = Parse(EggstendedPlayPlugin.EggBaseColor.Value, new Color(0.56f, 0.83f, 0.85f));
-            Color dark = Parse(EggstendedPlayPlugin.EggBaseDark.Value, new Color(0.37f, 0.65f, 0.68f));
-            Color light = Parse(EggstendedPlayPlugin.EggBaseLight.Value, new Color(0.73f, 0.90f, 0.91f));
-            Color speckle = Parse(EggstendedPlayPlugin.EggSpeckleColor.Value, new Color(0.64f, 0.31f, 0.18f));
-            float strength = Mathf.Max(0f, EggstendedPlayPlugin.EggSpeckleStrength.Value);
+            Look look = _resolvedLook;
 
-            SetColor(mat, "_BaseColor", baseCol);
-            SetColor(mat, "_Color", baseCol);
-            SetColor(mat, "_BaseColorDark", dark);
-            SetColor(mat, "_BaseColorLight", light);
+            SetColor(mat, "_BaseColor", look.Base);
+            SetColor(mat, "_Color", look.Base);
+            SetColor(mat, "_BaseColorDark", look.Dark);
+            SetColor(mat, "_BaseColorLight", look.Light);
             // The seasonal egg skin is a global texture overlay (Jack-O-Lantern at
-            // Halloween etc.); clear it so the robin palette is not painted over.
-            Shader.SetGlobalFloat("_EggTextureAmount", 0f);
+            // Halloween etc.). The alien palette reuses that exact overlay for its
+            // markings; every other palette clears it so the shell is not painted over.
+
 
             // Surface layer 1 is the primary shell tint (vanilla uses orange here),
-            // so it must be the blue. Layer 2 carries the fine rust speckles.
-            SetColor(mat, "_SurfaceColor1", baseCol);
-            SetColor(mat, "_SurfaceColor2", speckle);
+            // so it carries the base colour. Layer 2 carries the speckles.
+            SetColor(mat, "_SurfaceColor1", look.Surface1);
+            SetColor(mat, "_SurfaceColor2", look.Speckle);
 
-            float mottle = Mathf.Clamp01(EggstendedPlayPlugin.EggMottle.Value);
             SetFloat(mat, "_SurfaceScale1", 8f);
-            SetFloat(mat, "_SurfaceScale2", EggstendedPlayPlugin.EggSpeckleScale2.Value);
-            SetFloat(mat, "_SurfaceIntensity1", mottle);
-            SetFloat(mat, "_SurfaceIntensity2", 1f * strength);
-            SetFloat(mat, "_SurfaceBlend", mottle);
-            SetFloat(mat, "_PatternIntensity", 1.5f * strength);
+            SetFloat(mat, "_SurfaceScale2", look.SpeckleScale);
+            SetFloat(mat, "_SurfaceIntensity1", look.Mottle);
+            SetFloat(mat, "_SurfaceIntensity2", look.Strength);
+            SetFloat(mat, "_SurfaceBlend", look.Mottle);
+            SetFloat(mat, "_PatternIntensity", 1.5f * look.Strength);
             SetFloat(mat, "_NoiseScale", 20f);
-            SetFloat(mat, "_NormalStrength", EggstendedPlayPlugin.EggNormalStrength.Value);
+            SetFloat(mat, "_NormalStrength", look.Normal);
             return mat;
+        }
+
+        // --------------------------------------------------------------- presets
+
+        /// <summary>Colours are HTML hex; they go through the linear-space conversion below.</summary>
+        private struct Look
+        {
+            public string BaseHex;
+            /// <summary>Optional second tint for the large-scale layer; defaults to BaseHex.</summary>
+            public string Surface1Hex;
+            public string DarkHex;
+            public string LightHex;
+            public string SpeckleHex;
+            public float SpeckleScale;
+            public float Strength;
+            public float Mottle;
+            public float Normal;
+
+            public Color Base => Parse(BaseHex, Color.white);
+            public Color Dark => Parse(DarkHex, Color.white);
+            public Color Light => Parse(LightHex, Color.white);
+            public Color Speckle => Parse(SpeckleHex, Color.white);
+            public Color Surface1 => Parse(string.IsNullOrEmpty(Surface1Hex) ? BaseHex : Surface1Hex, Color.white);
+        }
+
+        internal static readonly string[] Presets = { "robin", "redbird", "phoenix", "jade", "alien", "custom" };
+
+        private static readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>
+        {
+            ["robin"] = new Look
+            {
+                BaseHex = "#BFE9EC", DarkHex = "#A8DDE2", LightHex = "#DDF6F7",
+                SpeckleHex = "#A24E2E", SpeckleScale = 60f, Strength = 1f, Mottle = 0.35f, Normal = 0.2f
+            },
+            // White shell with medium red speckling. The decal version could paint bigger,
+            // redder marks but could not chip with the shell, so the look stays on the
+            // shader's own noise layers.
+            ["redbird"] = new Look
+            {
+                BaseHex = "#F6F2F2", DarkHex = "#EAE3E4", LightHex = "#FFFFFF",
+                SpeckleHex = "#FF5A5A", SpeckleScale = 30f, Strength = 1.15f, Mottle = 0.06f,
+                Normal = 0.08f
+            },
+            // White shell under big yellow mottling and bright orange speckles. The base
+            // only shows through the layer-1 blend, so it reads as the pale undertone.
+            ["phoenix"] = new Look
+            {
+                BaseHex = "#FFFFFF", Surface1Hex = "#FFE84A", DarkHex = "#EFEDE8", LightHex = "#FFFFFF",
+                SpeckleHex = "#FF7A1A", SpeckleScale = 42f, Strength = 1.1f, Mottle = 0.45f,
+                Normal = 0.12f
+            },
+            // Light jade green so the mineral inclusion decals read clearly against it.
+            ["jade"] = new Look
+            {
+                BaseHex = "#A9DFB8", DarkHex = "#8AC79B", LightHex = "#CFF0D6",
+                SpeckleHex = "#EAF6EA", SpeckleScale = 22f, Strength = 0.30f, Mottle = 0.10f,
+                Normal = 0.15f
+            },
+            // Purple shell with pale marks from the shader's own noise layer. Art beyond
+            // this needs the shell's own material, not a layer on top: see AGENTS.
+            ["alien"] = new Look
+            {
+                BaseHex = "#7FD8E8", DarkHex = "#57B7C9", LightHex = "#BCEFF8",
+                SpeckleHex = "#E8FDFF", SpeckleScale = 16f, Strength = 0.45f, Mottle = 0.12f,
+                Normal = 0.18f
+            },
+        };
+
+        private static string _lastResolved;
+        private static Look _resolvedLook;
+        internal static string ActivePaletteName { get; private set; } = "robin";
+
+        private static readonly string[] RandomPresets = { "robin", "phoenix", "alien" };
+
+        private static Look ResolveLook(out string chosen)
+        {
+            string name = (EggstendedPlayPlugin.ShellPalette?.Value ?? "robin").Trim().ToLowerInvariant();
+            if (name == "random")
+            {
+                name = RandomPresets[UnityEngine.Random.Range(0, RandomPresets.Length)];
+            }
+            if (name == "jade")
+            {
+                // Renamed in 0.1.1; keep old configs working.
+                name = "phoenix";
+            }
+            chosen = name;
+            if (name == "custom")
+            {
+                Look custom = new Look
+                {
+                    BaseHex = EggstendedPlayPlugin.EggBaseColor.Value,
+                    DarkHex = EggstendedPlayPlugin.EggBaseDark.Value,
+                    LightHex = EggstendedPlayPlugin.EggBaseLight.Value,
+                    SpeckleHex = EggstendedPlayPlugin.EggSpeckleColor.Value,
+                    SpeckleScale = Mathf.Max(1f, EggstendedPlayPlugin.EggSpeckleScale2.Value),
+                    Strength = Mathf.Max(0f, EggstendedPlayPlugin.EggSpeckleStrength.Value),
+                    Mottle = Mathf.Clamp01(EggstendedPlayPlugin.EggMottle.Value),
+                    Normal = EggstendedPlayPlugin.EggNormalStrength.Value
+                };
+                if (_lastResolved != "custom")
+                {
+                    EggstendedPlayPlugin.Log?.LogInfo("[Shell] palette custom: using the per-colour config keys.");
+                    _lastResolved = "custom";
+                }
+                return custom;
+            }
+
+            if (!Looks.TryGetValue(name, out Look look))
+            {
+                EggstendedPlayPlugin.Log?.LogWarning(
+                    $"[Shell] unknown palette '{name}'; using robin. Known: {string.Join(", ", Presets)}.");
+                name = "robin";
+                look = Looks["robin"];
+            }
+            if (_lastResolved != name)
+            {
+                EggstendedPlayPlugin.Log?.LogInfo(
+                    $"[Shell] palette {name}: base={look.BaseHex}, speckle={look.SpeckleHex}, " +
+                    $"scale={look.SpeckleScale:0.#}, strength={look.Strength:0.##}.");
+                _lastResolved = name;
+            }
+            return look;
+        }
+
+        private static bool _logged;
+
+        /// <summary>
+        /// One-shot dump of what the shell shader actually exposes. Kept until the custom
+        /// shell work is settled: it answers whether arbitrary art can ride this material
+        /// or whether a decal mesh is required.
+        /// </summary>
+        private static void LogMaterialOnce(Material mat)
+        {
+            if (_logged || mat == null || mat.shader == null)
+            {
+                return;
+            }
+            _logged = true;
+            Shader shader = mat.shader;
+            int count = shader.GetPropertyCount();
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.Append($"[Shell] shader={shader.name} properties={count}");
+            for (int i = 0; i < count; i++)
+            {
+                string name = shader.GetPropertyName(i);
+                UnityEngine.Rendering.ShaderPropertyType type = shader.GetPropertyType(i);
+                string extra = string.Empty;
+                if (type == UnityEngine.Rendering.ShaderPropertyType.Texture)
+                {
+                    Texture tex = mat.GetTexture(name);
+                    extra = " (" + (tex != null ? tex.name : "null") + ")";
+                }
+                sb.Append("\n  ").Append(name).Append(" : ").Append(type).Append(extra);
+            }
+            sb.Append("\n  keywords: ").Append(string.Join(",", mat.shaderKeywords));
+            EggstendedPlayPlugin.Log?.LogInfo(sb.ToString());
+        }
+
+        /// <summary>Re-colour an egg already in the scene (used by the EGG SHELL console command).</summary>
+        internal static bool ForceReapply(out string message)
+        {
+            EggShellManager shell = UnityEngine.Object.FindAnyObjectByType<EggShellManager>();
+            if (shell == null)
+            {
+                message = "No EggShellManager in this scene (overtime egg is not built yet).";
+                return false;
+            }
+            if (EggstendedPlayPlugin.RobinEggShell == null || !EggstendedPlayPlugin.RobinEggShell.Value)
+            {
+                message = "Shell recolour is off ([Shell] RobinEgg = false).";
+                return false;
+            }
+            // Drop the previous clones first so repeated palette switches do not pile up
+            // materials; both happen before the next render.
+            ResetForScene();
+            ApplyOvertimeShell(shell);
+            message = "Shell re-coloured with palette '" + (EggstendedPlayPlugin.ShellPalette?.Value ?? "robin") + "'.";
+            return true;
         }
 
         private static Color Parse(string hex, Color fallback)

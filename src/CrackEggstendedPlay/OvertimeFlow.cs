@@ -189,6 +189,31 @@ namespace CrackEggstendedPlay
             ServerCreditsDone();
         }
 
+        /// <summary>
+        /// Console command: replace the egg now, reusing the same reset/setup routine as a
+        /// real ending, but without the ending sequence or credits. The routine blacks the
+        /// screen, saves, loads the checkpoint, rebuilds the egg with a new seed and wakes the
+        /// crew in their beds; the hatch then starts the normal delivery.
+        /// </summary>
+        internal static bool ServerTossEgg(out string message)
+        {
+            if (!NetworkServer.active)
+            {
+                message = "EGG TOSS is host-side.";
+                return false;
+            }
+            if (_resetting)
+            {
+                message = "A reset is already running.";
+                return false;
+            }
+            EggstendedPlayPlugin.Log?.LogInfo("[Overtime] EGG TOSS: rebuilding the egg without an ending.");
+            _endingSeen = true;
+            ServerCreditsDone();
+            message = "Egg tossed: resetting the world and rebuilding the egg.";
+            return true;
+        }
+
         /// <summary>Called by the host client when its credits finish or are skipped.</summary>
         internal static void ServerCreditsDone()
         {
@@ -362,6 +387,9 @@ namespace CrackEggstendedPlay
             SleepAllPlayersInBeds();
             yield return new WaitForSecondsRealtime(1.5f);
             WakeAllPlayersOnly();
+            // Guarantee the crew is in the quarters after the reset, even if the sleep/wake
+            // path stalls (seen when tossing twice in a row).
+            RecoverAllPlayersToSpawns();
             Pending = true;
             NetworkServer.SendToReady(new OvertimeWakeMessage());
             if (NetworkClient.active)

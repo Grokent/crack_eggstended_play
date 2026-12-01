@@ -3,20 +3,11 @@ using System.Reflection;
 using HarmonyLib;
 using Mirror;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace CrackEggstendedPlay
 {
     /// <summary>
-    /// Test tooling, all of it off by default.
-    ///
-    /// Two entry points:
-    ///  * optional letter keys (B / N), enabled with [Debug] EnableKeys in the config;
-    ///  * the lab computer's own console app: type DOUBLESHIFT to unlock a hidden EGG
-    ///    command set. This uses the game's ConsoleApp (the FACS&gt; terminal), so no UI is
-    ///    built here — only the command parsing and the output.
-    ///
-    /// The console path needs no config: it is inert until someone types the code.
+    /// Control surface: the lab console only (DOUBLESHIFT). The mod binds no keys.
     /// </summary>
     internal static class DebugControl
     {
@@ -26,49 +17,6 @@ namespace CrackEggstendedPlay
 
         internal static void Init()
         {
-            // Nothing to build; commands are dispatched from the Harmony prefix.
-        }
-
-        // ------------------------------------------------------------- keys
-
-        internal static void Update()
-        {
-            if (EggstendedPlayPlugin.EnableKeys == null || !EggstendedPlayPlugin.EnableKeys.Value)
-            {
-                return;
-            }
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
-            {
-                return;
-            }
-
-            if (keyboard.bKey.wasPressedThisFrame)
-            {
-                TriggerEnding(GameEnding.Cooked);
-            }
-            else if (keyboard.nKey.wasPressedThisFrame)
-            {
-                TriggerEnding(GameEnding.Escaped);
-            }
-        }
-
-        private static void TriggerEnding(GameEnding ending)
-        {
-            if (!NetworkServer.active)
-            {
-                EggstendedPlayPlugin.Log?.LogWarning("[Debug] endings are server-side; press " +
-                    (ending == GameEnding.Cooked ? "B" : "N") + " on the host.");
-                return;
-            }
-            GameEndController controller = GameEndController.Instance;
-            if (controller == null)
-            {
-                EggstendedPlayPlugin.Log?.LogWarning("[Debug] no GameEndController in this scene.");
-                return;
-            }
-            EggstendedPlayPlugin.Log?.LogInfo($"[Debug] forcing ending {ending}.");
-            controller.ServerEndGame(ending);
         }
 
         // ------------------------------------------------------------- console
@@ -76,17 +24,12 @@ namespace CrackEggstendedPlay
         private static readonly MethodInfo LiteralMethod =
             AccessTools.Method(typeof(ConsoleApp), "Literal", new[] { typeof(string) });
 
-        /// <summary>
-        /// Harmony prefix for ConsoleApp.ServerRun. Returns false to swallow a command we
-        /// handled ourselves, true to let the game run its normal dispatcher.
-        /// </summary>
         internal static bool TryRun(ConsoleApp app, string command)
         {
             if (app == null || string.IsNullOrWhiteSpace(command))
             {
                 return true;
             }
-
             string line = command.Trim();
             string upper = line.ToUpperInvariant();
 
@@ -94,70 +37,98 @@ namespace CrackEggstendedPlay
             {
                 _unlocked = true;
                 Print(app, "FACS> " + line);
-                Print(app, "-- EGG SHELL MAINTENANCE --");
-                Print(app, "DOUBLESHIFT accepted.");
-                Print(app, "Type EGG HELP for commands.");
+                Print(app, "-- EGG MAINTENANCE --");
+                Print(app, "DOUBLESHIFT accepted. Type EGG HELP.");
                 Print(app, "");
                 return false;
             }
-
-            if (!upper.StartsWith("EGG", StringComparison.Ordinal))
+            if (!upper.StartsWith("EGG", StringComparison.Ordinal) || !_unlocked)
             {
                 return true;
-            }
-            if (!_unlocked)
-            {
-                return true; // falls through to the game's "unknown command"
             }
 
             string[] parts = upper.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             string verb = parts.Length > 1 ? parts[1] : "HELP";
-
             Print(app, "FACS> " + line);
 
             switch (verb)
             {
                 case "HELP":
-                    Print(app, "EGG STATUS              overtime + egg state");
-                    Print(app, "EGG AGITATE [PERCENT]   raise egg agitation (default 20)");
-                    Print(app, "EGG COOKED              force the cooked ending");
-                    Print(app, "EGG ESCAPED             force the escaped ending");
-                    Print(app, "(credits are skipped by holding SPACE; the reset follows them)");
+                    Print(app, "EGG STATUS          shell, decal and agitation state");
+                    Print(app, "EGG SHELL [NAME]    set palette: robin, phoenix, alien, random");
+                    Print(app, "EGG DECAL [1-4]     force an alien/phoenix decal sheet");
+                    Print(app, "EGG AGITATE [PCT]   raise egg agitation (default 20)");
+                    Print(app, "EGG TOSS            replace the egg now (no ending, no credits)");
                     break;
-
                 case "STATUS":
-                    PrintStatus(app);
+                    Print(app, "palette:    " + (EggstendedPlayPlugin.ShellPalette?.Value ?? "robin"));
+                    Print(app, "active:     " + EggPalette.ActivePaletteName);
+                    Print(app, "decal:      " + EggDecals.LastApplied);
+                    Print(app, "agitation:  " + (AgitationManager.instance != null
+                        ? (AgitationManager.instance.Agitation01 * 100f).ToString("0") + "%"
+                        : "not in scene"));
                     break;
-
+                case "SHELL":
+                    if (!ServerCheck(app))
+                    {
+                        break;
+                    }
+                    if (parts.Length < 3)
+                    {
+                        Print(app, "palettes: " + string.Join(", ", EggPalette.Presets));
+                        break;
+                    }
+                    string wanted = parts[2].ToLowerInvariant();
+                    if (Array.IndexOf(EggPalette.Presets, wanted) < 0 && wanted != "random")
+                    {
+                        Print(app, "unknown palette. palettes: " + string.Join(", ", EggPalette.Presets));
+                        break;
+                    }
+                    EggstendedPlayPlugin.ShellPalette.Value = wanted;
+                    Print(app, EggPalette.ForceReapply(out string shellMessage) ? shellMessage : shellMessage);
+                    break;
+                case "DECAL":
+                    if (!ServerCheck(app))
+                    {
+                        break;
+                    }
+                    if (parts.Length > 2 && int.TryParse(parts[2], out int index))
+                    {
+                        EggDecals.Force(index - 1);
+                        Print(app, "decal forced: " + EggDecals.LastApplied);
+                    }
+                    else
+                    {
+                        Print(app, "usage: EGG DECAL 1-4");
+                    }
+                    break;
+                case "TOSS":
+                    if (!ServerCheck(app))
+                    {
+                        break;
+                    }
+                    Print(app, OvertimeFlow.ServerTossEgg(out string tossMessage) ? tossMessage : tossMessage);
+                    break;
                 case "AGITATE":
+                    if (!ServerCheck(app))
+                    {
+                        break;
+                    }
                     float percent = 20f;
                     if (parts.Length > 2 && float.TryParse(parts[2], out float parsed))
                     {
                         percent = Mathf.Clamp(parsed, 1f, 100f);
                     }
-                    Agitate(app, percent);
-                    break;
-
-                case "COOKED":
-                    if (ServerCheck(app))
+                    AgitationManager manager = AgitationManager.instance;
+                    if (manager == null)
                     {
-                        TriggerEnding(GameEnding.Cooked);
-                        Print(app, "Cooked ending forced.");
+                        Print(app, "No AgitationManager in this scene.");
+                        break;
                     }
+                    float next = Mathf.Min(manager.MaxAgitation, manager.Agitation + manager.MaxAgitation * (percent / 100f));
+                    manager.SetAgitation(next);
+                    Print(app, "Agitation -> " + (next / manager.MaxAgitation * 100f).ToString("0") + "%.");
                     break;
-
-                case "ESCAPED":
-                    if (ServerCheck(app))
-                    {
-                        TriggerEnding(GameEnding.Escaped);
-                        Print(app, "Escaped ending forced.");
-                    }
-                    break;
-
-                case "SKIP":
-                    Print(app, "The credits skip is hold-SPACE (see the on-screen prompt).");
-                    break;
-
                 default:
                     Print(app, "Unknown EGG command: " + verb);
                     break;
@@ -165,37 +136,6 @@ namespace CrackEggstendedPlay
 
             Print(app, "");
             return false;
-        }
-
-        private static void PrintStatus(ConsoleApp app)
-        {
-            Print(app, "overtime pending: " + (OvertimeFlow.Pending ? "yes" : "no"));
-            Print(app, "ending running:   " + (GameEndController.IsGameOver ? GameEndController.Ending.ToString() : "no"));
-            Print(app, "egg height:       " + EggstendedPlayPlugin.EggTotalHeight.Value.ToString("0.0") + " m");
-            Print(app, "robin shell:      " + (EggstendedPlayPlugin.RobinEggShell.Value ? "on" : "off"));
-            AgitationManager agitation = AgitationManager.instance;
-            Print(app, "agitation:        " + (agitation != null
-                ? (agitation.Agitation01 * 100f).ToString("0") + "%"
-                : "not in scene"));
-        }
-
-        private static void Agitate(ConsoleApp app, float percent)
-        {
-            if (!ServerCheck(app))
-            {
-                return;
-            }
-            AgitationManager manager = AgitationManager.instance;
-            if (manager == null)
-            {
-                Print(app, "No AgitationManager in this scene.");
-                return;
-            }
-            float before = manager.Agitation01 * 100f;
-            float next = Mathf.Min(manager.MaxAgitation, manager.Agitation + manager.MaxAgitation * (percent / 100f));
-            manager.SetAgitation(next);
-            Print(app, "Agitation " + before.ToString("0") + "% -> " +
-                (next / manager.MaxAgitation * 100f).ToString("0") + "%.");
         }
 
         private static bool ServerCheck(ConsoleApp app)
@@ -216,7 +156,7 @@ namespace CrackEggstendedPlay
             }
             catch (Exception ex)
             {
-                EggstendedPlayPlugin.Log?.LogWarning("[Debug] console print failed: " + ex.Message);
+                EggstendedPlayPlugin.Log?.LogWarning("[Egg] console print failed: " + ex.Message);
             }
         }
     }

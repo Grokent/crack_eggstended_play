@@ -1,0 +1,153 @@
+{
+ "prompt": {
+  "1": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "moss_image_sft_int8_convrot.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "2": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+    "type": "moss_image",
+    "device": "default"
+   }
+  },
+  "3": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "flux2-vae_small.safetensors"
+   }
+  },
+  "4": {
+   "class_type": "LoraLoaderModelOnly",
+   "inputs": {
+    "model": [
+     "1",
+     0
+    ],
+    "lora_name": "lora.safetensors",
+    "strength_model": 1.0
+   }
+  },
+  "5": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "text": "seamless tileable texture map of a large eggshell surface, flat orthographic top-down view, pale cool white to very light blue-grey calcium shell, fine dense speckling and mottling in dark red, crimson and rust brown, speckles concentrated in the lower third and fading to clean pale shell at the top, subtle vertical gradient, matte chalky finish, natural organic distribution, no text, no numbers, no logos, no symbols, no objects, no shadows, no border, uniform diffuse lighting, texture only, 2:1 aspect ratio",
+    "clip": [
+     "2",
+     0
+    ]
+   }
+  },
+  "6": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "text": "text, numbers, letters, logo, watermark, border, frame, drop shadow, 3d, perspective, egg shape, silhouette, background, object, seam, straight line, grid, yellow, orange cast",
+    "clip": [
+     "2",
+     0
+    ]
+   }
+  },
+  "7": {
+   "class_type": "EmptyFlux2LatentImage",
+   "inputs": {
+    "width": 1024,
+    "height": 512,
+    "batch_size": 1
+   }
+  },
+  "8": {
+   "class_type": "KSampler",
+   "inputs": {
+    "model": [
+     "4",
+     0
+    ],
+    "seed": 77123,
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "positive": [
+     "5",
+     0
+    ],
+    "negative": [
+     "6",
+     0
+    ],
+    "latent_image": [
+     "7",
+     0
+    ],
+    "denoise": 1.0
+   }
+  },
+  "9": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "8",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   }
+  },
+  "10": {
+   "class_type": "EggSeamlessHorizontal",
+   "inputs": {
+    "image": [
+     "9",
+     0
+    ],
+    "method": "offset_blend"
+   }
+  },
+  "11": {
+   "class_type": "UpscaleModelLoader",
+   "inputs": {
+    "model_name": "4x-UltraSharp.pth"
+   }
+  },
+  "12": {
+   "class_type": "ImageUpscaleWithModel",
+   "inputs": {
+    "upscale_model": [
+     "11",
+     0
+    ],
+    "image": [
+     "10",
+     0
+    ]
+   }
+  },
+  "13": {
+   "class_type": "EggSeamlessHorizontal",
+   "inputs": {
+    "image": [
+     "12",
+     0
+    ],
+    "method": "offset_blend"
+   }
+  },
+  "14": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "13",
+     0
+    ],
+    "filename_prefix": "egg_decal/test02"
+   }
+  }
+ }
+}

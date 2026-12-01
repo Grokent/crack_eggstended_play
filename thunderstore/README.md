@@ -1,59 +1,64 @@
+![Eggstended Play](https://raw.githubusercontent.com/Grokent/crack_eggstended_play/main/docs/images/banner.webp)
+
 # Eggstended Play
 
 Play on after the credits.
 
-CRACK's two endings stop at a credits screen and a menu. This mod continues them:
+CRACK's two endings stop at a credits screen and a menu. This mod continues them: the crew wakes
+in their quarters, the world is reset, and opening the hatch delivers a brand-new **24 m egg**
+with a randomly rolled shell, tissue colours and mineral decal.
 
-1. The credits end, or you hold **Space** to skip them.
-2. The world resets: egg, scaffolding, pickups, loose items and ending props are
-   put back. Your inventory, money and upgrades are kept.
-3. The crew wakes in bed in their quarters. The old egg is gone.
-4. Open the quarters hatch and the claw machine delivers a **24 m replacement
-   egg** (the story egg is 21 m), with a fresh vein seed and a robin's-egg blue
-   shell with rust speckles.
-5. The day continues, and the ending can be reached again.
+## What it does
 
-Both endings are supported: cooked and escaped.
+1. The credits end, or you hold **Space** to skip.
+2. The world resets — egg, scaffolding, pickups, loose items and ending props — while inventory,
+   money and upgrades are kept.
+3. The crew wakes in bed in the quarters. The old egg is gone.
+4. The hatch starts the claw machine again and delivers the replacement egg.
+5. The day continues; the ending can be reached again.
+
+Both endings work: cooked and escaped.
+
+## Shells and decals
+
+Each new egg rolls one of three looks, with matching flesh colours:
+
+| Palette | Shell | Decal |
+|---|---|---|
+| robin | pale blue with rust speckles | none |
+| phoenix | white with yellow-orange mottling | one of two ember sheets |
+| alien | cyan | one of four alien-writing sheets |
+
+`Palette = random` is the default; every palette and decal can be pinned in the config.
 
 ## Containment bypass
 
-A small card reader appears beside the sedation computer's desk. While a
-containment puzzle is active it offers to solve it immediately: **$50 / $150 /
-$250** depending on the warning step. Interact with your badge; the server
-validates the puzzle, your distance and your funds before charging you.
+A card reader beside the sedation desk offers to solve an active containment puzzle for
+**$50 / $150 / $250**, validated and charged server-side.
 
-## Console commands
+## Console
 
-At the lab computer's `FACS>` terminal, type:
+At the lab computer's `FACS>` terminal, type `DOUBLESHIFT`, then `EGG HELP`:
 
-```
-DOUBLESHIFT
-```
+`EGG STATUS`, `EGG SHELL [name]`, `EGG DECAL [1-4]`, `EGG AGITATE [percent]`, `EGG TOSS`.
 
-then `EGG HELP`. Commands are `EGG STATUS`, `EGG AGITATE`, `EGG COOKED` and
-`EGG ESCAPED`. They are testing aids and are host-side.
+`EGG TOSS` replaces the egg immediately without waiting for an ending. The mod binds no keys.
 
 ## Install
 
-Install with r2modman or Gale. BepInEx is pulled in automatically from the
-BepInExPack dependency.
+Install with r2modman or Gale. BepInEx is pulled in automatically from the BepInExPack
+dependency.
 
-**Co-op:** the host and every client should run the same version. Late join is
-supported.
+**Co-op:** the host and every client should run the same version. Late join is supported.
 
 ## Notes
 
-- The overtime egg is taller than the story egg; the pedestal and claw are
-  adjusted to match. Shell colours are configurable.
-- Unknown bugs: co-op is the least tested area, and tools already on the egg's
-  surface can end up inside the new egg's terrain.
-- The optional `B` / `N` test keys are disabled by default and only exist if
-  `Debug.EnableKeys` is set in the config file. `DOUBLESHIFT` needs no config.
+- Co-op is the least tested area.
+- Tools already on the egg's surface can end up inside the new egg's terrain.
+- Reset robot/vehicle positions are only partially restored.
 
-## Source and details
+## Source and documentation
 
-Source, configuration reference and the eggshell/prefab documentation:
 <https://github.com/Grokent/crack_eggstended_play>
 
-This is an unofficial fan mod, fully AI-generated. CRACK and all of its assets
-belong to Rafoli.
+This is an unofficial fan mod, fully AI-generated. CRACK and all of its assets belong to Rafoli.

@@ -114,6 +114,9 @@ namespace CrackEggstendedPlay
             }
 
             EggstendedPlayPlugin.Log?.LogInfo($"[Egg] rebuilding overtime egg: grid {grid}, seed {EggSeed}.");
+            // Clear the "already applied" guard so every rebuild re-rolls the palette and
+            // decals instead of silently keeping the previous shell.
+            EggPalette.ResetForScene();
             EggPalette.ApplyOvertimeShell(shell);
             shell.RebuildForRecipe(shell.InitialChunkCount, 1f);
             yield return terrain.RebuildForRecipe(grid);
