@@ -103,11 +103,6 @@ Config file: `BepInEx/config/Grokent.CrackEggstendedPlay.cfg`.
 
 | Section | Key | Default | Meaning |
 |---|---|---|---|
-| `Credits` | `SkipHoldSeconds` | `1.2` | Hold time for Space / gamepad South to skip the credits |
-| `Credits` | `FallbackSeconds` | `600` | Reset if the credits never signal completion (`0` disables) |
-| `Egg` | `TotalHeight` | `24` | Overtime egg height in metres (story egg is 21) |
-| `Egg` | `ReleaseHeightExtra` | `1` | Extra metres the claw releases the egg above vanilla drop height |
-| `Stand` | `RadiusScale` / `HeightScale` | `0.92` / `1` | Pedestal scaling for the taller egg |
 | `Shell` | `Palette` | `random` | `robin`, `redbird`, `phoenix`, `jade`, `alien`, `custom` or `random` |
 | `Shell` | `RobinEgg` | `true` | Recolour the overtime shell at all |
 | `Shell` | `BaseColor` / `BaseColorDark` / `BaseColorLight` | blues | Tints for `custom` (HTML hex) |
@@ -115,18 +110,12 @@ Config file: `BepInEx/config/Grokent.CrackEggstendedPlay.cfg`.
 | `Shell` | `Mottle` / `NormalStrength` | `0.35` / `0.2` | Surface look for `custom` |
 | `Decal` | `Enabled` | `true` | Apply a palette-matching decal (alien glyphs, phoenix embers) |
 | `Decal` | `Random` | `true` | Pick a sheet at random per egg |
-| `Bypass` | `Enabled` | `true` | Spawn the bypass reader on the sedation desk |
-| `Bypass` | `Right` / `Forward` / `Height` | small offsets | Nudge the reader from its reference placement |
-| `Debug` | `VerboseLogging` | `false` | Log overtime state transitions and reset steps |
-| `Debug` | `FastCredits` | `false` | Shorten the credits for testing |
 
 ## Known issues
 
-- Co-op is less tested than single-player: host, client and late join are the remaining gate.
-- Robot/crew NPC positions are not saved; the reset only restores vehicles and scaffolds.
-- Tools already on the egg's surface can end up inside the new egg's terrain.
-- The overtime marker is a sidecar file next to the save; rolling a save back can keep the
-  overtime egg for that run.
+- Further multiplayer testing may be required.
+- The reset returns robots to their starting positions and carts to their original spots, and
+  removes player-built scaffolding.
 
 ## Documentation
 

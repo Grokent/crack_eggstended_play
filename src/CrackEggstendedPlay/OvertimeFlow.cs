@@ -57,7 +57,7 @@ namespace CrackEggstendedPlay
             }
             float height = EggEnlargement.AppliedHeight > 0f
                 ? EggEnlargement.AppliedHeight
-                : (EggstendedPlayPlugin.EggTotalHeight != null ? EggstendedPlayPlugin.EggTotalHeight.Value : 24f);
+                 : EggstendedPlayPlugin.EggHeight;
             conn.Send(new OvertimeEggResizeMessage
             {
                 totalHeight = height,
@@ -160,7 +160,7 @@ namespace CrackEggstendedPlay
 
         private static IEnumerator FallbackTimer()
         {
-            float fallback = EggstendedPlayPlugin.CreditsFallbackSeconds.Value;
+            float fallback = EggstendedPlayPlugin.CreditsFallbackSeconds;
             if (fallback <= 0f)
             {
                 yield break;
@@ -372,7 +372,7 @@ namespace CrackEggstendedPlay
                 EggstendedPlayPlugin.Log?.LogError("[Overtime] checkpoint load did not finish; overtime remains armed but clients may desync.");
             }
 
-            float eggHeight = EggstendedPlayPlugin.EggTotalHeight != null ? EggstendedPlayPlugin.EggTotalHeight.Value : 24f;
+            float eggHeight = EggstendedPlayPlugin.EggHeight;
             int eggSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             EggEnlargement.SetSeed(eggSeed);
             yield return EggEnlargement.ResizeAndRebuild(eggHeight, true);

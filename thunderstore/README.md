@@ -53,9 +53,9 @@ dependency.
 
 ## Notes
 
-- Co-op is the least tested area.
-- Tools already on the egg's surface can end up inside the new egg's terrain.
-- Reset robot/vehicle positions are only partially restored.
+- Further multiplayer testing may be required.
+- The reset returns robots to their starting positions and carts to their original spots, and
+  removes player-built scaffolding.
 
 ## Source and documentation
 

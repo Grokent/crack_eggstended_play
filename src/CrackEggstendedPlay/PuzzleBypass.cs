@@ -267,7 +267,7 @@ namespace CrackEggstendedPlay
             // also unload the room's scene, which destroys the reader without our field
             // being cleared; treat that as "not spawned yet".
             if ((!_spawned || _reader == null) && !_spawnRunning && Time.unscaledTime >= _retryAfter &&
-                EggstendedPlayPlugin.BypassReaderEnabled.Value &&
+                EggstendedPlayPlugin.BypassEnabled &&
                 CreatureWarningDirector.instance != null && EggstendedPlayPlugin.Instance != null)
             {
                 _spawned = false;
@@ -292,7 +292,7 @@ namespace CrackEggstendedPlay
 
         internal static IEnumerator SpawnWhenReady()
         {
-            if (!EggstendedPlayPlugin.BypassReaderEnabled.Value || _spawned)
+            if (!EggstendedPlayPlugin.BypassEnabled || _spawned)
             {
                 _spawnRunning = false;
                 yield break;
@@ -337,9 +337,9 @@ namespace CrackEggstendedPlay
             RectTransform screen = AccessTools.Field(typeof(ComputerStation), "screenRect")?.GetValue(station) as RectTransform;
             LogSceneOnce(station);
 
-            float height = EggstendedPlayPlugin.BypassReaderHeight.Value;
-            float rightOffset = EggstendedPlayPlugin.BypassReaderRight.Value;
-            float forwardOffset = EggstendedPlayPlugin.BypassReaderForward.Value;
+            float height = EggstendedPlayPlugin.BypassHeight;
+            float rightOffset = EggstendedPlayPlugin.BypassRight;
+            float forwardOffset = EggstendedPlayPlugin.BypassForward;
             Vector3 position;
             Quaternion rotation;
             Transform parent = station.transform;

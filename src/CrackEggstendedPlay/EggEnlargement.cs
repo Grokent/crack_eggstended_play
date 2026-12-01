@@ -132,9 +132,7 @@ namespace CrackEggstendedPlay
                     if (releaseField != null)
                     {
                         float oldRelease = (float)releaseField.GetValue(claw);
-                        float extra = EggstendedPlayPlugin.EggReleaseHeightExtra != null
-                            ? EggstendedPlayPlugin.EggReleaseHeightExtra.Value
-                            : 1f;
+                        float extra = EggstendedPlayPlugin.ReleaseHeightExtra;
                         releaseField.SetValue(claw, oldRelease + extra);
                         _releaseHeightApplied = true;
                         EggstendedPlayPlugin.Log?.LogInfo($"[Egg] claw release height {oldRelease:0.###} -> {oldRelease + extra:0.###} m.");
@@ -167,8 +165,8 @@ namespace CrackEggstendedPlay
                 EggstendedPlayPlugin.Log?.LogWarning("[Egg] no EggStand found; pedestal not rescaled.");
                 return;
             }
-            float radius = EggstendedPlayPlugin.EggStandRadiusScale != null ? EggstendedPlayPlugin.EggStandRadiusScale.Value : 0.92f;
-            float height = EggstendedPlayPlugin.EggStandHeightScale != null ? EggstendedPlayPlugin.EggStandHeightScale.Value : 1f;
+            float radius = EggstendedPlayPlugin.StandRadiusScale;
+            float height = EggstendedPlayPlugin.StandHeightScale;
 
             // The EggStand component sits on a visual-less trigger child called
             // "Stand". The crown the player sees is its sibling "SM_EggStand".

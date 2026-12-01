@@ -39,7 +39,7 @@ namespace CrackEggstendedPlay
             }
             EndUi.CaptureRoll(__instance);
             EndUi.EnsureSkipPrompt(__instance);
-            if (EggstendedPlayPlugin.FastCredits != null && EggstendedPlayPlugin.FastCredits.Value)
+            if (EggstendedPlayPlugin.FastCredits)
             {
                 SelfCheck.ApplyFastCredits(__instance);
             }

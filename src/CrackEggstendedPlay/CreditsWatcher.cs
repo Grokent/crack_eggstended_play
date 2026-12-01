@@ -88,7 +88,7 @@ namespace CrackEggstendedPlay
             if (held)
             {
                 _held += Time.unscaledDeltaTime;
-                if (_held >= EggstendedPlayPlugin.CreditsSkipHoldSeconds.Value)
+                if (_held >= EggstendedPlayPlugin.CreditsSkipHoldSeconds)
                 {
                     Skip();
                 }

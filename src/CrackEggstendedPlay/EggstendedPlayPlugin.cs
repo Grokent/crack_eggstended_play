@@ -12,16 +12,25 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.1.1";
+        public const string Version = "0.1.2";
+
+        // Fixed values: these are design constants, not player options.
+        internal const float EggHeight = 24f;
+        internal const float CreditsSkipHoldSeconds = 1.2f;
+        internal const float CreditsFallbackSeconds = 600f;
+        internal const bool FastCredits = false;
+        internal const bool VerboseLogging = false;
+        internal const float ReleaseHeightExtra = 1f;
+        internal const float StandRadiusScale = 0.92f;
+        internal const float StandHeightScale = 1f;
+        internal const bool BypassEnabled = true;
+        internal const float BypassHeight = 0f;
+        internal const float BypassRight = 0.08f;
+        internal const float BypassForward = 0.03f;
 
         internal static EggstendedPlayPlugin Instance;
         internal static ManualLogSource Log;
 
-        internal static ConfigEntry<bool> VerboseLogging;
-        internal static ConfigEntry<float> CreditsSkipHoldSeconds;
-        internal static ConfigEntry<float> CreditsFallbackSeconds;
-        internal static ConfigEntry<bool> FastCredits;
-        internal static ConfigEntry<float> EggTotalHeight;
         internal static ConfigEntry<bool> RobinEggShell;
         internal static ConfigEntry<string> ShellPalette;
         internal static ConfigEntry<string> EggBaseColor;
@@ -30,17 +39,10 @@ namespace CrackEggstendedPlay
         internal static ConfigEntry<string> EggSpeckleColor;
         internal static ConfigEntry<float> EggSpeckleScale2;
         internal static ConfigEntry<float> EggSpeckleStrength;
-        internal static ConfigEntry<float> EggReleaseHeightExtra;
         internal static ConfigEntry<float> EggMottle;
         internal static ConfigEntry<float> EggNormalStrength;
         internal static ConfigEntry<bool> DecalsEnabled;
         internal static ConfigEntry<bool> DecalsRandom;
-        internal static ConfigEntry<float> EggStandRadiusScale;
-        internal static ConfigEntry<float> EggStandHeightScale;
-        internal static ConfigEntry<bool> BypassReaderEnabled;
-        internal static ConfigEntry<float> BypassReaderHeight;
-        internal static ConfigEntry<float> BypassReaderRight;
-        internal static ConfigEntry<float> BypassReaderForward;
 
         private void Awake()
         {
@@ -52,23 +54,27 @@ namespace CrackEggstendedPlay
             Config.Remove(new ConfigDefinition("Egg", "RestLift"));
             Config.Remove(new ConfigDefinition("Shell", "SpeckleScale"));
             Config.Remove(new ConfigDefinition("Shell", "SpeckleColor2"));
+            // Keys that were design constants, not player options.
+            foreach (var stale in new[]
+            {
+                new ConfigDefinition("Egg", "TotalHeight"),
+                new ConfigDefinition("Egg", "ReleaseHeightExtra"),
+                new ConfigDefinition("Stand", "RadiusScale"),
+                new ConfigDefinition("Stand", "HeightScale"),
+                new ConfigDefinition("Bypass", "Enabled"),
+                new ConfigDefinition("Bypass", "Right"),
+                new ConfigDefinition("Bypass", "Forward"),
+                new ConfigDefinition("Bypass", "Height"),
+                new ConfigDefinition("Debug", "VerboseLogging"),
+                new ConfigDefinition("Debug", "FastCredits"),
+                new ConfigDefinition("Credits", "SkipHoldSeconds"),
+                new ConfigDefinition("Credits", "FallbackSeconds")
+            })
+            {
+                Config.Remove(stale);
+            }
             Config.Save();
 
-            VerboseLogging = Config.Bind(
-                "Debug", "VerboseLogging", false,
-                "Log overtime state transitions and save/reset steps.");
-            CreditsSkipHoldSeconds = Config.Bind(
-                "Credits", "SkipHoldSeconds", 1.2f,
-                "How long Space (or gamepad South) must be held to skip the ending credits.");
-            CreditsFallbackSeconds = Config.Bind(
-                "Credits", "FallbackSeconds", 600f,
-                "If the host's credits never signal completion, start the overtime reset after this many seconds. 0 disables the fallback.");
-            FastCredits = Config.Bind(
-                "Debug", "FastCredits", false,
-                "Shorten the ending's start delay, roll speed and menu delays for testing. Turn off for a real playthrough.");
-            EggTotalHeight = Config.Bind(
-                "Egg", "TotalHeight", 24f,
-                "Overtime egg height in metres. The vanilla story egg is 21 m. Width is never changed.");
             RobinEggShell = Config.Bind(
                 "Shell", "RobinEgg", true,
                 "Recolour the overtime egg shell. Off leaves the vanilla shell. When on, the Palette key chooses the look.");
@@ -84,27 +90,6 @@ namespace CrackEggstendedPlay
             EggSpeckleColor = Config.Bind("Shell", "SpeckleColor", "#A24E2E", "Speckle colour (HTML hex).");
             EggSpeckleScale2 = Config.Bind("Shell", "SpeckleScale2", 60f, "Secondary speckle frequency. Higher is finer/denser.");
             EggSpeckleStrength = Config.Bind("Shell", "SpeckleStrength", 1f, "Speckle contrast multiplier.");
-            EggReleaseHeightExtra = Config.Bind(
-                "Egg", "ReleaseHeightExtra", 1f,
-                "Extra metres the claw releases the overtime egg above its vanilla drop height.");
-            EggStandRadiusScale = Config.Bind(
-                "Stand", "RadiusScale", 0.92f,
-                "Scales the pedestal prongs inward so they meet the taller egg's narrower lower shell.");
-            EggStandHeightScale = Config.Bind(
-                "Stand", "HeightScale", 1f,
-                "Scales the pedestal vertically.");
-            BypassReaderEnabled = Config.Bind(
-                "Bypass", "Enabled", true,
-                "Spawn the puzzle-bypass card reader on the sedation computer's desk.");
-            BypassReaderHeight = Config.Bind(
-                "Bypass", "Height", 0f,
-                "Vertical offset from the desk badge reader.");
-            BypassReaderRight = Config.Bind(
-                "Bypass", "Right", 0.08f,
-                "Local right offset (towards the monitor) after the reference placement.");
-            BypassReaderForward = Config.Bind(
-                "Bypass", "Forward", 0.03f,
-                "Local forward offset (towards the desk front) after the reference placement.");
             EggMottle = Config.Bind(
                 "Shell", "Mottle", 0.35f,
                 "Strength of the dark shell mottling. Lower is cleaner blue.");
@@ -117,11 +102,6 @@ namespace CrackEggstendedPlay
             DecalsRandom = Config.Bind(
                 "Decal", "Random", true,
                 "Pick a sheet at random for each new egg.");
-            Log.LogInfo(
-                $"[Config] EggHeight={EggTotalHeight.Value:0.###}, StandRadius={EggStandRadiusScale.Value:0.###}, " +
-                $"Base={EggBaseColor.Value}, Mottle={EggMottle.Value:0.###}, Normal={EggNormalStrength.Value:0.###}, " +
-                $"SpeckleScale2={EggSpeckleScale2.Value:0.###}, SpeckleStrength={EggSpeckleStrength.Value:0.###}, " +
-                $"ReleaseExtra={EggReleaseHeightExtra.Value:0.###}");
 
             new Harmony(Guid).PatchAll();
             OvertimeFlow.Init();
@@ -156,7 +136,7 @@ namespace CrackEggstendedPlay
 
         internal static void Verbose(string message)
         {
-            if (VerboseLogging != null && VerboseLogging.Value)
+            if (VerboseLogging)
             {
                 Log?.LogInfo(message);
             }

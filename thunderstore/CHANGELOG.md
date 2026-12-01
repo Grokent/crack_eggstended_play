@@ -1,3 +1,11 @@
+## 0.1.2
+
+- Configuration reduced to player-facing options: shell palette, custom colours and decals.
+  Egg size, pedestal fit, bypass placement and credit timings are fixed design values and no
+  longer appear in the config file; stale keys are removed automatically on first launch.
+- Corrected the known-issues notes: robots return to their start positions, carts to their
+  original spots, and player-built scaffolding is removed.
+
 ## 0.1.1
 
 - Random overtime egg: each new egg rolls one of three looks — `robin`, `phoenix` or `alien` —
