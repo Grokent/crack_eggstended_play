@@ -1,0 +1,32 @@
+# Build output and local toolchain
+bin/
+obj/
+tools/
+tools
+release/
+dist/
+
+# Thunderstore packaging output
+thunderstore/dist/
+thunderstore/candidates/
+*.publish.json
+
+# Local-only agent notes and research archive
+AGENTS.md
+archive/
+
+# Scrapped Unity experiment (Robin's Egg coat research)
+unity/
+
+# Agent/plugin local state
+.opencode/
+
+# Scratch and source art
+art/
+docs/source.png
+*.overtime
+coat_mask_*.png
+robineggcoat
+
+# OS
+.DS_Store

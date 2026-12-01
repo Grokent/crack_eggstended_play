@@ -1,0 +1,23 @@
+# Thunderstore packaging config for CRACK - Eggstended Play.
+
+[defaults]
+namespace = "Grokent"
+community = "crack"
+icon = "thunderstore/icon.png"
+readme = "thunderstore/README.md"
+changelog = "thunderstore/CHANGELOG.md"
+nsfw = false
+
+[defaults.version]
+file = "src/CrackEggstendedPlay/EggstendedPlayPlugin.cs"
+regex = 'Version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"'
+
+[[package]]
+name = "Eggstended_Play"
+description = "Play on after the credits. The crew wakes in their quarters, the old egg is gone, and opening the hatch delivers a 24 m replacement. Also adds a paid containment-bypass card reader."
+website_url = "https://github.com/Grokent/crack_eggstended_play"
+categories = ["mods", "ai-generated"]
+dependencies = ["BepInEx-BepInExPack-5.4.2305"]
+
+[package.payload]
+"src/CrackEggstendedPlay/bin/Release/CrackEggstendedPlay.dll" = "BepInEx/plugins/CrackEggstendedPlay/"
