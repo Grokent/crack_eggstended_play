@@ -19,7 +19,7 @@ namespace CrackEggstendedPlay
             new Dictionary<string, (string, string)>
             {
                 ["robin"] = ("#ecec8c", "#c692fe"),
-                ["phoenix"] = ("#00BECD", "#0F00CD"),
+                ["phoenix"] = ("#FF7A00", "#0F00CD"),
                 ["alien"] = ("#CD32CD", "#3CEAEA")
             };
 

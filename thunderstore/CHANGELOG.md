@@ -1,3 +1,12 @@
+## 0.1.4
+
+- Added an always-on glow layer to the alien and phoenix decals. Alien glows light purple;
+  phoenix glows red.
+- The glow uses the shell's exact spherical decal mapping, so it lines up with the regular
+  `_EggTexture` sheet instead of drifting across the egg.
+- Alien shell base changed to dark purple, and phoenix tissue changed to bright orange.
+- Added Linux and Windows glow-shader bundles; the loader selects the correct platform bundle.
+
 ## 0.1.3
 
 - Added `EGG SHELL ORIGINAL` and `EGG DECAL ORIGINAL` to the lab console. They restore the

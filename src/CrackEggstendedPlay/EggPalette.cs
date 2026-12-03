@@ -122,6 +122,7 @@ namespace CrackEggstendedPlay
             _appliedTo = shell;
             RefreshRenderers(shell);
             EggDecals.ApplyForPalette(chosenName);
+            AlienDecalGlow.ApplyForPalette(chosenName, shell);
             FleshTint.ApplyForPalette(chosenName);
             LogMaterialOnce(shellMat);
             EggstendedPlayPlugin.Log?.LogInfo(
@@ -147,6 +148,7 @@ namespace CrackEggstendedPlay
             ActivePaletteName = "original";
             RefreshRenderers(shell);
             EggDecals.ApplyOriginal();
+            AlienDecalGlow.Clear();
             EggstendedPlayPlugin.Log?.LogInfo($"[Shell] original material restored: {_originalShellMat.name}.");
             return true;
         }
@@ -338,8 +340,8 @@ namespace CrackEggstendedPlay
             // this needs the shell's own material, not a layer on top: see AGENTS.
             ["alien"] = new Look
             {
-                BaseHex = "#7FD8E8", DarkHex = "#57B7C9", LightHex = "#BCEFF8",
-                SpeckleHex = "#E8FDFF", SpeckleScale = 16f, Strength = 0.45f, Mottle = 0.12f,
+                BaseHex = "#4B2380", DarkHex = "#2D1250", LightHex = "#6B3AA6",
+                SpeckleHex = "#D9B8FF", SpeckleScale = 16f, Strength = 0.45f, Mottle = 0.12f,
                 Normal = 0.18f
             },
         };

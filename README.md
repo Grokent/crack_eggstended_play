@@ -33,8 +33,8 @@ Each new egg rolls a palette and its matching look:
 | Palette | Shell | Tissue / blight | Decal |
 |---|---|---|---|
 | `robin` | pale blue, rust speckles | `#ecec8c` / `#c692fe` | none |
-| `phoenix` | white with yellow-orange mottling | `#00BECD` / `#0F00CD` | one of two ember sheets |
-| `alien` | cyan shell | `#CD32CD` / `#3CEAEA` | one of four alien-writing sheets |
+| `phoenix` | white with yellow-orange mottling | `#FF7A00` / `#0F00CD` | one of two ember sheets |
+| `alien` | dark purple shell | `#CD32CD` / `#3CEAEA` | one of four alien-writing sheets |
 
 `Palette = random` is the default and picks robin / phoenix / alien per egg. Individual
 palettes, shell colours and decal behaviour are configurable (see below). Prefer the vanilla
@@ -60,7 +60,8 @@ with r2modman or Gale. BepInEx is pulled in automatically from the BepInExPack d
 1. Install BepInEx 5.4.23.6 (or a newer 5.x) for CRACK.
 2. Download the plugin-only zip from
    [Releases](https://github.com/Grokent/crack_eggstended_play/releases/latest).
-3. Copy `CrackEggstendedPlay.dll` and the decal PNGs into `BepInEx/plugins/CrackEggstendedPlay/`.
+3. Copy `CrackEggstendedPlay.dll`, the decal PNGs, and the matching `alienglow_linux` or
+   `alienglow_windows` bundle into `BepInEx/plugins/CrackEggstendedPlay/`.
 4. Native Linux only: add this once under Steam → CRACK → Properties → Launch Options.
 
    ```
@@ -117,6 +118,7 @@ Config file: `BepInEx/config/Grokent.CrackEggstendedPlay.cfg`.
 ## Known issues
 
 - Further multiplayer testing may be required.
+- The new glow shader has not been thoroughly tested on Windows yet.
 - The reset returns robots to their starting positions and carts to their original spots, and
   removes player-built scaffolding.
 

@@ -21,6 +21,8 @@ dependencies = ["BepInEx-BepInExPack-5.4.2305"]
 
 [package.payload]
 "src/CrackEggstendedPlay/bin/Release/CrackEggstendedPlay.dll" = "BepInEx/plugins/CrackEggstendedPlay/"
+"assets/alien_glow/alienglow_linux" = "BepInEx/plugins/CrackEggstendedPlay/"
+"assets/alien_glow/alienglow_windows" = "BepInEx/plugins/CrackEggstendedPlay/"
 "assets/decals/phoenix_1.png" = "BepInEx/plugins/CrackEggstendedPlay/"
 "assets/decals/phoenix_2.png" = "BepInEx/plugins/CrackEggstendedPlay/"
 "assets/decals/alien_script_1.png" = "BepInEx/plugins/CrackEggstendedPlay/"

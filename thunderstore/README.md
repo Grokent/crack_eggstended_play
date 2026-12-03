@@ -57,6 +57,7 @@ dependency.
 ## Notes
 
 - Further multiplayer testing may be required.
+- The new glow shader has not been thoroughly tested on Windows yet.
 - The reset returns robots to their starting positions and carts to their original spots, and
   removes player-built scaffolding.
 

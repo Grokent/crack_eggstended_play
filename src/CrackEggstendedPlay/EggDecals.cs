@@ -40,6 +40,7 @@ namespace CrackEggstendedPlay
         });
 
         internal static string LastApplied { get; private set; } = "none";
+        internal static Texture2D ActiveTexture { get; private set; }
 
         private static Group _active;
 
@@ -121,7 +122,9 @@ namespace CrackEggstendedPlay
 
             group.LastPick = index;
             _active = group;
+            ActiveTexture = texture;
             LastApplied = group.Names[index];
+            AlienDecalGlow.RefreshTexture(texture);
             Shader.SetGlobalTexture(TextureId, texture);
             Shader.SetGlobalFloat(AmountId, 1f);
             EggstendedPlayPlugin.Log?.LogInfo(
@@ -151,6 +154,7 @@ namespace CrackEggstendedPlay
             LastApplied = "none";
             EggstendedPlayPlugin.Log?.LogInfo(
                 "[Decal] restored the game's original decal state: no overlay.");
+            AlienDecalGlow.Clear();
             return "Decal restored to the game's original state: no decal overlay.";
         }
 
@@ -162,6 +166,7 @@ namespace CrackEggstendedPlay
             }
             Shader.SetGlobalFloat(AmountId, 0f);
             LastApplied = "none";
+            ActiveTexture = null;
             _active = null;
         }
 

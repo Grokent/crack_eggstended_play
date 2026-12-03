@@ -13,6 +13,8 @@ fi
 DEST="$GAME_DIR/BepInEx/plugins/CrackEggstendedPlay"
 mkdir -p "$DEST"
 cp -f "$DLL" "$DEST/"
+cp -f "$ROOT"/assets/alien_glow/alienglow_linux "$DEST/"
+cp -f "$ROOT"/assets/alien_glow/alienglow_windows "$DEST/"
 cp -f "$ROOT"/assets/decals/phoenix_[12].png "$DEST/"
 cp -f "$ROOT"/assets/decals/alien_script_[1-4].png "$DEST/"
 rm -f "$DEST"/{baby_seal.mesh,pinata.mesh,ember_*.png,jade_*.png,gemini_ember.png,alien_script_variants.png}

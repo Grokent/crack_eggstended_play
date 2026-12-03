@@ -12,7 +12,7 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.1.3";
+        public const string Version = "0.1.4";
 
         // Fixed values: these are design constants, not player options.
         internal const float EggHeight = 24f;
@@ -103,7 +103,7 @@ namespace CrackEggstendedPlay
                 "Shell", "Palette", "random",
                 "Shell look: original (the game's own MAT_EggShell and texture), " +
                 "robin (pale blue, rust speckles), redbird (white, bright red speckles), " +
-                "phoenix (white with yellow mottling and orange speckles), alien (cyan shell), " +
+                "phoenix (white with yellow mottling and orange speckles), alien (dark purple shell), " +
                 "custom (uses the BaseColor/SpeckleColor/Mottle keys below), or random " +
                 "(robin, phoenix or alien chosen per egg).");
             EggBaseColor = Config.Bind("Shell", "BaseColor", "#BFE9EC", "Robin egg base colour (HTML hex).");
@@ -144,6 +144,7 @@ namespace CrackEggstendedPlay
             OvertimeFlow.ResetForNewScene();
             EggEnlargement.ResetForScene();
             EggDeliveryLock.ResetForScene();
+            AlienDecalGlow.ResetForScene();
             EggPalette.ResetForScene();
             EndUi.ResetBlackout();
             PuzzleBypassFlow.ResetForScene();
