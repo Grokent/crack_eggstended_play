@@ -12,7 +12,7 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.1.2";
+        public const string Version = "0.1.3";
 
         // Fixed values: these are design constants, not player options.
         internal const float EggHeight = 24f;
@@ -51,9 +51,10 @@ namespace CrackEggstendedPlay
 
             // Obsolete keys from earlier prototypes. Remove them before binding so the
             // cfg doesn't keep a stale RestLift hovering the egg.
-            Config.Remove(new ConfigDefinition("Egg", "RestLift"));
-            Config.Remove(new ConfigDefinition("Shell", "SpeckleScale"));
-            Config.Remove(new ConfigDefinition("Shell", "SpeckleColor2"));
+            RemoveStale(Config, new ConfigDefinition("Egg", "RestLift"));
+            RemoveStale(Config, new ConfigDefinition("Shell", "SpeckleScale"));
+            RemoveStale(Config, new ConfigDefinition("Shell", "SpeckleColor2"));
+            RemoveStale(Config, new ConfigDefinition("Shell", "MarkingStrength"));
             // Keys that were design constants, not player options.
             foreach (var stale in new[]
             {
@@ -65,25 +66,46 @@ namespace CrackEggstendedPlay
                 new ConfigDefinition("Bypass", "Right"),
                 new ConfigDefinition("Bypass", "Forward"),
                 new ConfigDefinition("Bypass", "Height"),
+                new ConfigDefinition("Bypass", "Side"),
+                new ConfigDefinition("Bypass", "Spacing"),
+                new ConfigDefinition("Coat", "ForceStockShader"),
                 new ConfigDefinition("Debug", "VerboseLogging"),
                 new ConfigDefinition("Debug", "FastCredits"),
+                new ConfigDefinition("Debug", "EnableKeys"),
                 new ConfigDefinition("Credits", "SkipHoldSeconds"),
-                new ConfigDefinition("Credits", "FallbackSeconds")
+                new ConfigDefinition("Credits", "FallbackSeconds"),
+                new ConfigDefinition("BabySeal", "Height"),
+                new ConfigDefinition("BabySeal", "StrikesToBreak"),
+                new ConfigDefinition("BabySeal", "RollsMin"),
+                new ConfigDefinition("BabySeal", "RollsMax"),
+                new ConfigDefinition("BabySeal", "PillsPerRoll"),
+                new ConfigDefinition("BabySeal", "PillWeight"),
+                new ConfigDefinition("BabySeal", "SpawnKey"),
+                new ConfigDefinition("BabySeal", "SpawnKeyEnabled"),
+                new ConfigDefinition("Pinata", "Height"),
+                new ConfigDefinition("Pinata", "StrikesToBreak"),
+                new ConfigDefinition("Pinata", "RollsMin"),
+                new ConfigDefinition("Pinata", "RollsMax"),
+                new ConfigDefinition("Pinata", "PillsPerRoll"),
+                new ConfigDefinition("Pinata", "PillWeight"),
+                new ConfigDefinition("Pinata", "SpawnKey"),
+                new ConfigDefinition("Pinata", "SpawnKeyEnabled")
             })
             {
-                Config.Remove(stale);
+                RemoveStale(Config, stale);
             }
             Config.Save();
 
             RobinEggShell = Config.Bind(
                 "Shell", "RobinEgg", true,
-                "Recolour the overtime egg shell. Off leaves the vanilla shell. When on, the Palette key chooses the look.");
+                "Recolour the overtime egg shell. Off restores the game's original shell. When on, the Palette key chooses the look.");
             ShellPalette = Config.Bind(
                 "Shell", "Palette", "random",
-                "Shell look: robin (pale blue, rust speckles), redbird (white, bright red speckles), " +
+                "Shell look: original (the game's own MAT_EggShell and texture), " +
+                "robin (pale blue, rust speckles), redbird (white, bright red speckles), " +
                 "phoenix (white with yellow mottling and orange speckles), alien (cyan shell), " +
                 "custom (uses the BaseColor/SpeckleColor/Mottle keys below), or random " +
-                "(robin, redbird, phoenix or alien chosen per egg).");
+                "(robin, phoenix or alien chosen per egg).");
             EggBaseColor = Config.Bind("Shell", "BaseColor", "#BFE9EC", "Robin egg base colour (HTML hex).");
             EggBaseDark = Config.Bind("Shell", "BaseColorDark", "#A8DDE2", "Robin egg shadow colour (HTML hex).");
             EggBaseLight = Config.Bind("Shell", "BaseColorLight", "#DDF6F7", "Robin egg highlight colour (HTML hex).");
@@ -121,6 +143,7 @@ namespace CrackEggstendedPlay
         {
             OvertimeFlow.ResetForNewScene();
             EggEnlargement.ResetForScene();
+            EggDeliveryLock.ResetForScene();
             EggPalette.ResetForScene();
             EndUi.ResetBlackout();
             PuzzleBypassFlow.ResetForScene();
@@ -139,6 +162,28 @@ namespace CrackEggstendedPlay
             if (VerboseLogging)
             {
                 Log?.LogInfo(message);
+            }
+        }
+
+        /// <summary>
+        /// Remove a setting that may no longer be bound. BepInEx keeps keys from the file
+        /// that have no matching Bind() in a private OrphanedEntries dictionary, and
+        /// Config.Remove only touches the bound Entries dictionary; without this the
+        /// stale keys survive Save() and get rewritten every launch.
+        /// </summary>
+        private static void RemoveStale(ConfigFile config, ConfigDefinition definition)
+        {
+            config.Remove(definition);
+            try
+            {
+                System.Reflection.PropertyInfo orphaned = typeof(ConfigFile).GetProperty(
+                    "OrphanedEntries",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                (orphaned?.GetValue(config) as System.Collections.IDictionary)?.Remove(definition);
+            }
+            catch (System.Exception ex)
+            {
+                Log?.LogWarning("[Config] couldn't prune the stale key " + definition + ": " + ex.Message);
             }
         }
     }

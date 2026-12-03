@@ -547,6 +547,13 @@ namespace CrackEggstendedPlay
                 breakManager.Network_eggTouchdownTime = GameTime.Now + claw.SecondsUntilTouchdown;
             }
 
+            // Arm before the RPC: the host's EventDirector.Update can run before the
+            // loopback Play arrives, and a due day event would otherwise start first.
+            if (claw != null)
+            {
+                EggDeliveryLock.Begin("overtime hatch");
+            }
+
             AnnounceOvertime();
 
             MethodInfo playClaw = AccessTools.Method(typeof(BreakManager), "RpcPlayClawIntro");

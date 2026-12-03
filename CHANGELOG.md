@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.3
+
+- Added `EGG SHELL ORIGINAL` and `EGG DECAL ORIGINAL` to the lab console. They restore the
+  game's own shell material and the current default decal — a seasonal skin when one is
+  active, otherwise none.
+- Fixed a conflict where the pizza-party hat delivery could take over the claw during the
+  replacement egg drop. World events now wait until the egg has finished being placed.
+- Fixed the pedestal's UV-revealed text floating about half a metre away after the crown was
+  narrowed. The UV text and its marker decals now move inward with the stand.
+- Config cleanup now removes keys left by removed prototypes, including `[BabySeal]`,
+  `[Pinata]`, `[Coat]` and old debug/bypass entries.
+- Corrected the `random` palette description: it picks `robin`, `phoenix` or `alien`;
+  `redbird` must be selected by name.
+
 ## 0.1.2
 
 - Configuration reduced to player-facing options: shell palette, custom colours and decals.

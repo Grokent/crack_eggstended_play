@@ -1,3 +1,17 @@
+## 0.1.3
+
+- Added `EGG SHELL ORIGINAL` and `EGG DECAL ORIGINAL` to the lab console. They restore the
+  game's own shell material and the current default decal — a seasonal skin when one is
+  active, otherwise none.
+- Fixed a conflict where the pizza-party hat delivery could take over the claw during the
+  replacement egg drop. World events now wait until the egg has finished being placed.
+- Fixed the pedestal's UV-revealed text floating about half a metre away after the crown was
+  narrowed. The UV text and its marker decals now move inward with the stand.
+- Config cleanup now removes keys left by removed prototypes, including `[BabySeal]`,
+  `[Pinata]`, `[Coat]` and old debug/bypass entries.
+- Corrected the `random` palette description: it picks `robin`, `phoenix` or `alien`;
+  `redbird` must be selected by name.
+
 ## 0.1.2
 
 - Configuration reduced to player-facing options: shell palette, custom colours and decals.
@@ -18,3 +32,15 @@
 - Fixed repeat resets keeping the previous egg look (palette guard + renderer fallback after a
   checkpoint reload) and the crew being left at a terminal instead of the quarters.
 - Removed the prototype test features and every keybind; all controls live in the lab console.
+
+## 0.1.0
+
+- Added the post-ending overtime loop: credits → blackout → world reset → wake in quarters →
+  hatch delivers a replacement egg.
+- The overtime egg is 24 m tall (story egg: 21 m) with a fresh vein/deposit seed; pedestal and
+  claw release height adjust to the larger shell.
+- Robin's-egg shell palette with configurable colours, speckle scale and mottling.
+- Ending props are re-armed after the reset, so both endings can be played again.
+- Added the containment-bypass card reader: a paid, server-validated instant solve for the
+  sedation puzzle, using the game's own badge reader, prompt and insert animation.
+- Added the `DOUBLESHIFT` lab-computer console with `EGG` test commands.

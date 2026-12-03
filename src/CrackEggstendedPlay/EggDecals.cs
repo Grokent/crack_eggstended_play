@@ -48,6 +48,11 @@ namespace CrackEggstendedPlay
 
         internal static void ApplyForPalette(string palette)
         {
+            if (string.Equals(palette, "original", StringComparison.OrdinalIgnoreCase))
+            {
+                ApplyOriginal();
+                return;
+            }
             bool enabled = EggstendedPlayPlugin.DecalsEnabled == null || EggstendedPlayPlugin.DecalsEnabled.Value;
             if (!enabled)
             {
@@ -121,6 +126,32 @@ namespace CrackEggstendedPlay
             Shader.SetGlobalFloat(AmountId, 1f);
             EggstendedPlayPlugin.Log?.LogInfo(
                 $"[Decal] sheet {index + 1}/{group.Names.Length} '{group.Names[index]}' applied.");
+        }
+
+        /// <summary>
+        /// Restore the game's own egg-skin state. EggSkin holds the current request list
+        /// (usually empty; a seasonal skin on a holiday counts as the original decal).
+        /// The mod writes the globals directly and never touches that list, so this is
+        /// the authoritative default for the current session.
+        /// </summary>
+        internal static string ApplyOriginal()
+        {
+            _active = null;
+            EggSkin skin = UnityEngine.Object.FindAnyObjectByType<EggSkin>();
+            if (skin != null && skin.IsWorn && skin.Worn != null)
+            {
+                Shader.SetGlobalTexture(TextureId, skin.Worn);
+                Shader.SetGlobalFloat(AmountId, 1f);
+                LastApplied = skin.Worn.name;
+                EggstendedPlayPlugin.Log?.LogInfo(
+                    $"[Decal] restored the game's original skin '{skin.Worn.name}'.");
+                return "Decal restored to the game's original skin '" + skin.Worn.name + "'.";
+            }
+            Shader.SetGlobalFloat(AmountId, 0f);
+            LastApplied = "none";
+            EggstendedPlayPlugin.Log?.LogInfo(
+                "[Decal] restored the game's original decal state: no overlay.");
+            return "Decal restored to the game's original state: no decal overlay.";
         }
 
         internal static void Clear()

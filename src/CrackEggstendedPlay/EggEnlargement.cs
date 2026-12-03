@@ -115,8 +115,9 @@ namespace CrackEggstendedPlay
 
             EggstendedPlayPlugin.Log?.LogInfo($"[Egg] rebuilding overtime egg: grid {grid}, seed {EggSeed}.");
             // Clear the "already applied" guard so every rebuild re-rolls the palette and
-            // decals instead of silently keeping the previous shell.
-            EggPalette.ResetForScene();
+            // decals instead of silently keeping the previous shell. Keep the scene's
+            // cached original materials so EGG SHELL ORIGINAL survives a rebuild.
+            EggPalette.DropMadeMaterials();
             EggPalette.ApplyOvertimeShell(shell);
             shell.RebuildForRecipe(shell.InitialChunkCount, 1f);
             yield return terrain.RebuildForRecipe(grid);
@@ -198,14 +199,82 @@ namespace CrackEggstendedPlay
             }
 
             FieldInfo radiusField = AccessTools.Field(typeof(EggStand), "radius");
-            if (radiusField != null && radiusField.GetValue(stand) is float oldRadius)
+            float oldRadius = 0f;
+            if (radiusField != null && radiusField.GetValue(stand) is float radiusValue)
             {
+                oldRadius = radiusValue;
                 radiusField.SetValue(stand, oldRadius * radius);
             }
             FieldInfo heightField = AccessTools.Field(typeof(EggStand), "height");
             if (heightField != null && heightField.GetValue(stand) is float oldHeight)
             {
                 heightField.SetValue(stand, oldHeight * height);
+            }
+
+            if (oldRadius > 0f)
+            {
+                AdjustStandUvMarkers(stand, oldRadius, radius);
+            }
+        }
+
+        /// <summary>
+        /// The UV messages on the pedestal are not children of the stand: they are
+        /// separate world-space text quads and decal projectors placed on the original
+        /// 4.7 m crown. Shrinking the crown by 0.92 leaves them floating ~0.4 m outside
+        /// the new surface. Move every UV message inside the old crown's radius band
+        /// toward the stand axis by the same factor, preserving its original offset from
+        /// the surface. Decal projectors move with their text so the marker graphic and
+        /// the revealed message stay together.
+        /// </summary>
+        private static void AdjustStandUvMarkers(EggStand stand, float oldRadius, float radius)
+        {
+            Vector3 axis = stand.transform.position;
+            float minDistance = oldRadius * 0.55f;
+            float maxDistance = oldRadius * 1.15f;
+            int moved = 0;
+            System.Text.StringBuilder names = new System.Text.StringBuilder();
+            foreach (Transform transform in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (transform == null)
+                {
+                    continue;
+                }
+                string name = transform.name;
+                bool candidate = name.StartsWith("UV_", System.StringComparison.OrdinalIgnoreCase)
+                    || name.StartsWith("Decal Projector", System.StringComparison.OrdinalIgnoreCase);
+                if (!candidate)
+                {
+                    continue;
+                }
+
+                Vector3 position = transform.position;
+                if (Mathf.Abs(position.y - axis.y) > 3.5f)
+                {
+                    continue;
+                }
+                Vector3 offset = new Vector3(position.x - axis.x, 0f, position.z - axis.z);
+                float distance = offset.magnitude;
+                if (distance < minDistance || distance > maxDistance)
+                {
+                    continue;
+                }
+
+                transform.position = new Vector3(
+                    axis.x + offset.x * radius,
+                    position.y,
+                    axis.z + offset.z * radius);
+                moved++;
+                if (names.Length > 0)
+                {
+                    names.Append(", ");
+                }
+                names.Append(name);
+            }
+
+            if (moved > 0)
+            {
+                EggstendedPlayPlugin.Log?.LogInfo(
+                    $"[Egg] moved {moved} pedestal UV marker(s) with the crown: {names}.");
             }
         }
 
@@ -303,6 +372,7 @@ namespace CrackEggstendedPlay
             {
                 return;
             }
+            EggDeliveryLock.Begin("claw play");
             if (EggEnlargement.HasTargetRoot)
             {
                 Transform eggRoot = AccessTools.Field(typeof(EggClawIntro), "_eggRoot")?.GetValue(__instance) as Transform;

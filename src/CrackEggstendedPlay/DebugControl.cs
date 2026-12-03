@@ -55,8 +55,9 @@ namespace CrackEggstendedPlay
             {
                 case "HELP":
                     Print(app, "EGG STATUS          shell, decal and agitation state");
-                    Print(app, "EGG SHELL [NAME]    set palette: robin, phoenix, alien, random");
+                    Print(app, "EGG SHELL [NAME]    original, robin, redbird, phoenix, jade, alien, custom, random");
                     Print(app, "EGG DECAL [1-4]     force an alien/phoenix decal sheet");
+                    Print(app, "EGG DECAL ORIGINAL  restore the game's default decal (usually none)");
                     Print(app, "EGG AGITATE [PCT]   raise egg agitation (default 20)");
                     Print(app, "EGG TOSS            replace the egg now (no ending, no credits)");
                     break;
@@ -92,14 +93,18 @@ namespace CrackEggstendedPlay
                     {
                         break;
                     }
-                    if (parts.Length > 2 && int.TryParse(parts[2], out int index))
+                    if (parts.Length > 2 && parts[2] == "ORIGINAL")
+                    {
+                        Print(app, EggDecals.ApplyOriginal());
+                    }
+                    else if (parts.Length > 2 && int.TryParse(parts[2], out int index))
                     {
                         EggDecals.Force(index - 1);
                         Print(app, "decal forced: " + EggDecals.LastApplied);
                     }
                     else
                     {
-                        Print(app, "usage: EGG DECAL 1-4");
+                        Print(app, "usage: EGG DECAL 1-4 | EGG DECAL ORIGINAL");
                     }
                     break;
                 case "TOSS":

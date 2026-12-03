@@ -115,9 +115,16 @@ namespace CrackEggstendedPlay
             Method(typeof(EggShellManager), "RebuildForRecipe", missing, typeof(int), typeof(float));
             Property(typeof(EggShellManager), "InitialChunkCount", missing);
             Method(typeof(EggClawIntro), "RecaptureEggRest", missing);
+            Method(typeof(EggClawIntro), "Finish", missing);
+            Method(typeof(EggClawIntro), "PlayHatDelivery", missing);
+            Method(typeof(EventDirector), "Update", missing);
+            Field(typeof(EggClawIntro), "_cargo", missing);
+            Field(typeof(EggClawIntro), "_eggRoot", missing);
             Method(typeof(EggVitals), "RecaptureEggCentre", missing);
             Field(typeof(EggShellManager), "_shellMaterial", missing);
             Field(typeof(EggShellManager), "_peelableMaterial", missing);
+            Property(typeof(EggSkin), "IsWorn", missing);
+            Property(typeof(EggSkin), "Worn", missing);
             Method(typeof(LabGateway), "Open", missing);
             Property(typeof(LabGateway), "HasOpened", missing);
 

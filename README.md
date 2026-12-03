@@ -36,8 +36,10 @@ Each new egg rolls a palette and its matching look:
 | `phoenix` | white with yellow-orange mottling | `#00BECD` / `#0F00CD` | one of two ember sheets |
 | `alien` | cyan shell | `#CD32CD` / `#3CEAEA` | one of four alien-writing sheets |
 
-`Palette = random` is the default and picks robin / phoenix / alien per egg. Individual palettes,
-shell colours and decal behaviour are configurable (see below).
+`Palette = random` is the default and picks robin / phoenix / alien per egg. Individual
+palettes, shell colours and decal behaviour are configurable (see below). Prefer the vanilla
+look? Set `Palette = original` or run `EGG SHELL ORIGINAL`; `EGG DECAL ORIGINAL` restores the
+game's current default decal — a seasonal skin when one is active, otherwise none.
 
 ### Containment bypass (card reader)
 
@@ -90,8 +92,9 @@ then `EGG HELP`. Host-side commands:
 | Command | Effect |
 |---|---|
 | `EGG STATUS` | Active palette, decal sheet and agitation |
-| `EGG SHELL [NAME]` | Set palette: `robin`, `redbird`, `phoenix`, `jade`, `alien`, `random` |
+| `EGG SHELL [NAME]` | Set palette: `original`, `robin`, `redbird`, `phoenix`, `jade`, `alien`, `random` |
 | `EGG DECAL [1-4]` | Force a sheet of the active palette's decal set |
+| `EGG DECAL ORIGINAL` | Restore the game's default decal state (the current seasonal skin, or none) |
 | `EGG AGITATE [PERCENT]` | Raise egg agitation (default 20) |
 | `EGG TOSS` | Replace the egg now, without the ending or credits |
 
@@ -103,7 +106,7 @@ Config file: `BepInEx/config/Grokent.CrackEggstendedPlay.cfg`.
 
 | Section | Key | Default | Meaning |
 |---|---|---|---|
-| `Shell` | `Palette` | `random` | `robin`, `redbird`, `phoenix`, `jade`, `alien`, `custom` or `random` |
+| `Shell` | `Palette` | `random` | `original` (the game's own shell material), `robin`, `redbird`, `phoenix`, `jade`, `alien`, `custom`, or `random` (robin, phoenix or alien) |
 | `Shell` | `RobinEgg` | `true` | Recolour the overtime shell at all |
 | `Shell` | `BaseColor` / `BaseColorDark` / `BaseColorLight` | blues | Tints for `custom` (HTML hex) |
 | `Shell` | `SpeckleColor` / `SpeckleScale2` / `SpeckleStrength` | | Speckle look for `custom` |

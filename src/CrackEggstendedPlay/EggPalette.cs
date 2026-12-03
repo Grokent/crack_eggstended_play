@@ -16,6 +16,13 @@ namespace CrackEggstendedPlay
         private static Material _shellMat;
         private static Material _peelMat;
 
+        // The scene's own serialized materials, captured before the first recolour.
+        // "original" restores these exact references, including their textures.
+        private static EggShellManager _originalShell;
+        private static Material _originalShellMat;
+        private static Material _originalPeelMat;
+        private static bool _originalCaptured;
+
         internal static void Init()
         {
             // Config is read lazily when the overtime shell is built.
@@ -26,6 +33,24 @@ namespace CrackEggstendedPlay
             _appliedTo = null;
             _shellMat = null;
             _peelMat = null;
+            _originalShell = null;
+            _originalShellMat = null;
+            _originalPeelMat = null;
+            _originalCaptured = false;
+            DestroyMade();
+        }
+
+        /// <summary>Drop palette clones but keep the scene's cached originals.</summary>
+        internal static void DropMadeMaterials()
+        {
+            _appliedTo = null;
+            _shellMat = null;
+            _peelMat = null;
+            DestroyMade();
+        }
+
+        private static void DestroyMade()
+        {
             for (int i = 0; i < Made.Count; i++)
             {
                 if (Made[i] != null)
@@ -36,20 +61,42 @@ namespace CrackEggstendedPlay
             Made.Clear();
         }
 
+        private static void CaptureOriginal(EggShellManager shell)
+        {
+            if (_originalCaptured && _originalShell == shell)
+            {
+                return;
+            }
+            FieldInfo shellField = AccessTools.Field(typeof(EggShellManager), "_shellMaterial");
+            FieldInfo peelField = AccessTools.Field(typeof(EggShellManager), "_peelableMaterial");
+            _originalShell = shell;
+            _originalShellMat = shellField?.GetValue(shell) as Material;
+            _originalPeelMat = peelField?.GetValue(shell) as Material;
+            _originalCaptured = true;
+            EggstendedPlayPlugin.Log?.LogInfo(
+                $"[Shell] original material cached: {(_originalShellMat != null ? _originalShellMat.name : "null")}, " +
+                $"peelable {(_originalPeelMat != null ? _originalPeelMat.name : "null")}.");
+        }
+
         internal static void ApplyOvertimeShell(EggShellManager shell)
         {
             if (shell == null || _appliedTo == shell)
             {
                 return;
             }
-            if (EggstendedPlayPlugin.RobinEggShell == null || !EggstendedPlayPlugin.RobinEggShell.Value)
+
+            CaptureOriginal(shell);
+            string requested = RequestedPaletteName();
+            if (string.Equals(requested, "original", System.StringComparison.OrdinalIgnoreCase) ||
+                EggstendedPlayPlugin.RobinEggShell == null || !EggstendedPlayPlugin.RobinEggShell.Value)
             {
+                ApplyOriginal(shell);
                 return;
             }
 
             FieldInfo shellField = AccessTools.Field(typeof(EggShellManager), "_shellMaterial");
             FieldInfo peelField = AccessTools.Field(typeof(EggShellManager), "_peelableMaterial");
-            Material source = shellField?.GetValue(shell) as Material;
+            Material source = _originalShellMat ?? shellField?.GetValue(shell) as Material;
             if (source == null)
             {
                 EggstendedPlayPlugin.Log?.LogWarning("[Shell] no shell material to recolour.");
@@ -61,8 +108,9 @@ namespace CrackEggstendedPlay
             EggstendedPlayPlugin.Log?.LogInfo($"[Shell] palette chosen: {chosenName}.");
 
             Material shellMat = Recolour(source, "MAT_EggShell_Overtime");
-            Material peelSource = peelField?.GetValue(shell) as Material;
-            Material peelMat = peelSource != null ? Recolour(peelSource, "MAT_EggShell_Peelable_Overtime") : shellMat;
+            Material peelMat = _originalPeelMat != null
+                ? Recolour(_originalPeelMat, "MAT_EggShell_Peelable_Overtime")
+                : shellMat;
 
             shellField.SetValue(shell, shellMat);
             if (peelField != null)
@@ -82,6 +130,27 @@ namespace CrackEggstendedPlay
                 $"scale {EggstendedPlayPlugin.EggSpeckleScale2.Value:0.#}.");
         }
 
+        private static bool ApplyOriginal(EggShellManager shell)
+        {
+            if (!_originalCaptured || _originalShellMat == null)
+            {
+                EggstendedPlayPlugin.Log?.LogError("[Shell] original material was not available to restore.");
+                return false;
+            }
+            FieldInfo shellField = AccessTools.Field(typeof(EggShellManager), "_shellMaterial");
+            FieldInfo peelField = AccessTools.Field(typeof(EggShellManager), "_peelableMaterial");
+            shellField.SetValue(shell, _originalShellMat);
+            peelField?.SetValue(shell, _originalPeelMat);
+            _shellMat = _originalShellMat;
+            _peelMat = _originalPeelMat;
+            _appliedTo = shell;
+            ActivePaletteName = "original";
+            RefreshRenderers(shell);
+            EggDecals.ApplyOriginal();
+            EggstendedPlayPlugin.Log?.LogInfo($"[Shell] original material restored: {_originalShellMat.name}.");
+            return true;
+        }
+
         internal static void RefreshRenderers(EggShellManager shell)
         {
             if (shell == null)
@@ -93,6 +162,11 @@ namespace CrackEggstendedPlay
             if (shellMat == null)
             {
                 return;
+            }
+            if (peelMat == null)
+            {
+                // The game falls back to the shell material when no peelable material is set.
+                peelMat = shellMat;
             }
 
             Transform root = shell.transform.parent != null ? shell.transform.parent : shell.transform;
@@ -227,7 +301,7 @@ namespace CrackEggstendedPlay
             public Color Surface1 => Parse(string.IsNullOrEmpty(Surface1Hex) ? BaseHex : Surface1Hex, Color.white);
         }
 
-        internal static readonly string[] Presets = { "robin", "redbird", "phoenix", "jade", "alien", "custom" };
+        internal static readonly string[] Presets = { "original", "robin", "redbird", "phoenix", "jade", "alien", "custom" };
 
         private static readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>
         {
@@ -276,9 +350,14 @@ namespace CrackEggstendedPlay
 
         private static readonly string[] RandomPresets = { "robin", "phoenix", "alien" };
 
+        private static string RequestedPaletteName()
+        {
+            return (EggstendedPlayPlugin.ShellPalette?.Value ?? "robin").Trim().ToLowerInvariant();
+        }
+
         private static Look ResolveLook(out string chosen)
         {
-            string name = (EggstendedPlayPlugin.ShellPalette?.Value ?? "robin").Trim().ToLowerInvariant();
+            string name = RequestedPaletteName();
             if (name == "random")
             {
                 name = RandomPresets[UnityEngine.Random.Range(0, RandomPresets.Length)];
@@ -370,16 +449,20 @@ namespace CrackEggstendedPlay
                 message = "No EggShellManager in this scene (overtime egg is not built yet).";
                 return false;
             }
-            if (EggstendedPlayPlugin.RobinEggShell == null || !EggstendedPlayPlugin.RobinEggShell.Value)
+            string requested = RequestedPaletteName();
+            if (!string.Equals(requested, "original", System.StringComparison.OrdinalIgnoreCase) &&
+                (EggstendedPlayPlugin.RobinEggShell == null || !EggstendedPlayPlugin.RobinEggShell.Value))
             {
-                message = "Shell recolour is off ([Shell] RobinEgg = false).";
+                message = "Shell recolour is off ([Shell] RobinEgg = false). Use EGG SHELL ORIGINAL to restore it.";
                 return false;
             }
             // Drop the previous clones first so repeated palette switches do not pile up
-            // materials; both happen before the next render.
-            ResetForScene();
+            // materials; the cached originals stay available for ORIGINAL.
+            DropMadeMaterials();
             ApplyOvertimeShell(shell);
-            message = "Shell re-coloured with palette '" + (EggstendedPlayPlugin.ShellPalette?.Value ?? "robin") + "'.";
+            message = string.Equals(requested, "original", System.StringComparison.OrdinalIgnoreCase)
+                ? "Shell restored to the game's original material."
+                : "Shell re-coloured with palette '" + requested + "'.";
             return true;
         }
 
