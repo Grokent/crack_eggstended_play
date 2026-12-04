@@ -45,6 +45,147 @@ namespace CrackEggstendedPlay
             EggSeedActive = true;
         }
 
+        /// <summary>
+        /// A 24 m overtime egg is saved with a taller terrain grid. SaveManager's
+        /// RestoreTerrain runs before the marker rebuild that used to resize the egg, so
+        /// the saved snapshot was rejected as "wrong grid". Apply the marker to the
+        /// freshly loaded scene before EggTerrain builds: the normal build then starts at
+        /// the saved size and the restore matches.
+        /// </summary>
+        internal static void PrepareSavedOvertimeBeforeBuild()
+        {
+            if (!GameMode.IsStory || !SaveNeedsOvertimeBuild(out string runId))
+            {
+                return;
+            }
+            if (!ReadMarkerRaw(out float height, out int seed, out string markerRun) ||
+                string.IsNullOrEmpty(runId) || markerRun != runId)
+            {
+                EggstendedPlayPlugin.Log?.LogWarning(
+                    "[Egg] overtime save needs a 24 m egg but the marker is missing or belongs to another run.");
+                return;
+            }
+
+            EggMeshGenerator mesh = Object.FindAnyObjectByType<EggMeshGenerator>();
+            EggTerrain terrain = Object.FindAnyObjectByType<EggTerrain>();
+            if (mesh == null || terrain == null)
+            {
+                return;
+            }
+            FieldInfo heightField = AccessTools.Field(typeof(EggMeshGenerator), "_height");
+            FieldInfo chunksField = AccessTools.Field(typeof(EggTerrain), "numChunks");
+            if (heightField == null || chunksField == null)
+            {
+                return;
+            }
+
+            SetSeed(seed);
+            float newHalf = height * 0.5f;
+            float oldHalf = (float)heightField.GetValue(mesh);
+            if (Mathf.Abs(newHalf - oldHalf) > 0.01f)
+            {
+                heightField.SetValue(mesh, newHalf);
+                Transform root = mesh.transform.parent != null ? mesh.transform.parent : mesh.transform;
+                if (!_baseCaptured)
+                {
+                    _baseCaptured = true;
+                    _baseRootY = root.position.y;
+                    _baseHalf = oldHalf;
+                }
+                root.position += Vector3.up * (newHalf - oldHalf);
+                TargetRootY = _baseRootY + (newHalf - _baseHalf);
+                HasTargetRoot = true;
+
+                Vector3Int chunks = (Vector3Int)chunksField.GetValue(terrain);
+                int newY = Mathf.Max(chunks.y, Mathf.CeilToInt(chunks.y * newHalf / oldHalf));
+                chunksField.SetValue(terrain, new Vector3Int(chunks.x, newY, chunks.z));
+            }
+
+            AppliedHeight = height;
+            AppliedSeed = seed;
+            EggstendedPlayPlugin.Log?.LogInfo(
+                "[Egg] applying saved overtime size before build: " + height.ToString("0.###") +
+                " m, seed " + seed + ".");
+        }
+
+        private static bool SaveNeedsOvertimeBuild(out string runId)
+        {
+            runId = null;
+            try
+            {
+                string path = SaveSlots.WorldPath(SaveSlots.SelectedSlot);
+                if (!File.Exists(path))
+                {
+                    return false;
+                }
+                SaveFile.ReadResult read = SaveFile.ReadPatiently(path, SaveFile.LocalHostId);
+                if (!read.ok)
+                {
+                    return false;
+                }
+                WorldSaveData data = JsonUtility.FromJson<WorldSaveData>(read.json);
+                if (data == null)
+                {
+                    return false;
+                }
+                runId = data.runId;
+                EggTerrainSnapshot snapshot = data.egg?.terrain?.snapshot;
+                if (snapshot == null)
+                {
+                    // The reset checkpoint deliberately has no egg; the marker decides.
+                    return true;
+                }
+                EggTerrain terrain = Object.FindAnyObjectByType<EggTerrain>();
+                FieldInfo chunksField = AccessTools.Field(typeof(EggTerrain), "numChunks");
+                Vector3Int current = chunksField != null && terrain != null
+                    ? (Vector3Int)chunksField.GetValue(terrain)
+                    : new Vector3Int(7, 10, 7);
+                bool needs = snapshot.numChunks != current;
+                if (needs)
+                {
+                    EggstendedPlayPlugin.Log?.LogInfo(
+                        "[Egg] save egg grid " + snapshot.numChunks + " differs from scene " +
+                        current + "; overtime size will be applied before build.");
+                }
+                return needs;
+            }
+            catch (System.Exception ex)
+            {
+                EggstendedPlayPlugin.Log?.LogWarning(
+                    "[Egg] couldn't inspect the save for an overtime egg: " + ex.Message);
+                return false;
+            }
+        }
+
+        private static bool ReadMarkerRaw(out float height, out int seed, out string runId)
+        {
+            height = 0f;
+            seed = 0;
+            runId = null;
+            try
+            {
+                string path = MarkerPath();
+                if (!File.Exists(path))
+                {
+                    return false;
+                }
+                string[] lines = File.ReadAllLines(path);
+                if (lines.Length < 3)
+                {
+                    return false;
+                }
+                runId = lines[0];
+                height = float.Parse(lines[1], System.Globalization.CultureInfo.InvariantCulture);
+                seed = int.Parse(lines[2], System.Globalization.CultureInfo.InvariantCulture);
+                return true;
+            }
+            catch (System.Exception ex)
+            {
+                EggstendedPlayPlugin.Log?.LogWarning("[Egg] couldn't read the overtime marker: " + ex.Message);
+                return false;
+            }
+        }
+
         internal static IEnumerator ResizeAndRebuild(float totalHeight, bool forceRebuild)
         {
             if (!GameMode.IsStory || totalHeight <= 0f)
@@ -54,7 +195,8 @@ namespace CrackEggstendedPlay
 
             if (forceRebuild && AppliedSeed == EggSeed && Mathf.Abs(AppliedHeight - totalHeight) < 0.01f)
             {
-                EggstendedPlayPlugin.Log?.LogInfo($"[Egg] already rebuilt at {totalHeight:0.###} m with seed {EggSeed}; skipping duplicate message.");
+                EggstendedPlayPlugin.Log?.LogInfo($"[Egg] already built at {totalHeight:0.###} m with seed {EggSeed}; applying visuals.");
+                ApplyLoadedVisuals();
                 yield break;
             }
 
@@ -278,6 +420,19 @@ namespace CrackEggstendedPlay
             }
         }
 
+        private static void ApplyLoadedVisuals()
+        {
+            EggShellManager shell = Object.FindAnyObjectByType<EggShellManager>();
+            if (shell != null)
+            {
+                EggPalette.ApplyOvertimeShell(shell);
+                EggPalette.RefreshRenderers(shell);
+            }
+            AdjustStand();
+            EggVitals vitals = Object.FindAnyObjectByType<EggVitals>();
+            vitals?.RecaptureEggCentre();
+        }
+
         // ------------------------------------------------------------- save marker
 
         private static string MarkerPath()
@@ -421,6 +576,52 @@ namespace CrackEggstendedPlay
             {
                 EggEnlargement.ApplyMarkerAfterLoad();
             }
+        }
+    }
+}
+
+namespace CrackEggstendedPlay
+{
+    /// <summary>
+    /// Last-resort guard for a 24 m overtime save whose terrain snapshot was written at
+    /// a different chunk grid. Normally PrepareSavedOvertimeBeforeBuild sizes the fresh
+    /// scene correctly; if that could not happen, skip the mismatched restore instead of
+    /// aborting the whole load.
+    /// </summary>
+    [HarmonyPatch(typeof(EggTerrain), "RestoreSnapshotAsync")]
+    internal static class OvertimeTerrainRestoreFallbackPatch
+    {
+        [HarmonyPrefix]
+        private static bool Prefix(EggTerrain __instance, EggTerrainSnapshot snapshot, ref System.Collections.IEnumerator __result)
+        {
+            if (__instance == null || snapshot == null)
+            {
+                return true;
+            }
+            System.Reflection.FieldInfo field = AccessTools.Field(typeof(EggTerrain), "numChunks");
+            if (field == null)
+            {
+                return true;
+            }
+            Vector3Int current = (Vector3Int)field.GetValue(__instance);
+            if (snapshot.numChunks == current)
+            {
+                return true;
+            }
+            if (!EggEnlargement.ReadMarker(out float _, out int _))
+            {
+                return true;
+            }
+            EggstendedPlayPlugin.Log?.LogWarning(
+                "[Egg] skipping mismatched terrain restore (" + snapshot.numChunks +
+                " vs " + current + "); the overtime egg will rebuild fresh.");
+            __result = Empty();
+            return false;
+        }
+
+        private static System.Collections.IEnumerator Empty()
+        {
+            yield break;
         }
     }
 }

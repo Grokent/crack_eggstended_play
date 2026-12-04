@@ -68,7 +68,10 @@ namespace CrackEggstendedPlay
             Method(typeof(DepositMachine), "CalculatePayout", missing, typeof(HeldItem));
             Method(typeof(DepositMachine), "AwardDeposit", missing, typeof(int), typeof(ulong), typeof(string), typeof(ResourceType), typeof(bool), typeof(float));
             Method(typeof(DepositMachine), "OnEnable", missing);
+            Method(typeof(DepositMachine), "ServerOnBadgeChanged", missing, typeof(bool));
+            Method(typeof(DepositMachine), "HandleTriggerEnter", missing, typeof(Collider));
             Field(typeof(DepositMachine), "detectionTrigger", missing);
+            Field(typeof(DepositMachine), "badgeReader", missing);
             Property(typeof(Bucket), "CurrentUnits", missing);
             Property(typeof(Bucket), "ResourceData", missing);
 

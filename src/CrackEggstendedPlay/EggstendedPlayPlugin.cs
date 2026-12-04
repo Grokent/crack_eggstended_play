@@ -12,7 +12,7 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.3.0";
+        public const string Version = "0.3.1";
 
         // Fixed values: these are design constants, not player options.
         internal const float EggHeight = 24f;
@@ -44,7 +44,9 @@ namespace CrackEggstendedPlay
         internal static ConfigEntry<bool> DecalsEnabled;
         internal static ConfigEntry<bool> DecalsRandom;
         internal static ConfigEntry<bool> ShopEnabled;
+        internal static ConfigEntry<bool> BeltPickupEnabled;
         internal static ConfigEntry<float> BeltReachExtra;
+        internal static ConfigEntry<float> BadgeGraceSeconds;
         internal static ConfigEntry<float> RigRepairSeconds;
 
         private void Awake()
@@ -134,10 +136,18 @@ namespace CrackEggstendedPlay
                 "Shop", "Enabled", true,
                 "Add the Overtime store catalogs and their full work-order chain to the " +
                 "story shop. Off leaves the vanilla six catalogs untouched.");
+            BeltPickupEnabled = Config.Bind(
+                "Deposit", "ExtendedPickup", true,
+                "Widen the deposit machine's bucket pickup trigger and scan around the belt " +
+                "entrance. Off restores the vanilla pickup.");
             BeltReachExtra = Config.Bind(
                 "Deposit", "BeltReachExtra", 1f,
                 "Metres added to each horizontal side of the deposit machine's bucket pickup " +
-                "trigger, so buckets are pulled in from farther away. 0 keeps vanilla.");
+                "trigger. 0 keeps vanilla.");
+            BadgeGraceSeconds = Config.Bind(
+                "Deposit", "BadgeGraceSeconds", 30f,
+                "Seconds the belt pickup stays active after the player's badge is removed. " +
+                "0 disables the grace period.");
             RigRepairSeconds = Config.Bind(
                 "Rig", "RepairSeconds", 600f,
                 "Seconds of continuous story-rig work before it breaks down and needs a wrench repair.");
@@ -161,6 +171,7 @@ namespace CrackEggstendedPlay
         {
             OvertimeFlow.ResetForNewScene();
             EggEnlargement.ResetForScene();
+            EggEnlargement.PrepareSavedOvertimeBeforeBuild();
             EggDeliveryLock.ResetForScene();
             AlienDecalGlow.ResetForScene();
             EggPalette.ResetForScene();

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1
+
+- The deposit machine's pickup reach is now a uniform server-side scan around the belt
+  entrance, so the enlarged reach works on the left side too, not only the front and right.
+- Removing the badge from the reader now leaves the pickup active for 30 seconds, so a
+  bucket already on its way to the belt is not stranded. Both behaviours are configurable
+  under `[Deposit]`: `ExtendedPickup` (default `true`) and `BadgeGraceSeconds` (default `30`,
+  `0` disables).
+- Fixed loading an overtime save: the 24 m egg's terrain grid is applied before the save's
+  terrain is restored, so existing overtime saves no longer fail with "the saved egg's
+  terrain couldn't be restored". A mismatched snapshot now rebuilds a fresh egg instead of
+  aborting the whole load.
+
 ## 0.3.0
 
 - Added three more Overtime shop catalogs: **OVERTIME²**, **OVERTIME³** and **LIFETIME**.

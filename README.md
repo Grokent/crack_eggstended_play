@@ -142,7 +142,9 @@ Config file: `BepInEx/config/Grokent.CrackEggstendedPlay.cfg`.
 | `Decal` | `Enabled` | `true` | Apply a palette-matching decal (alien glyphs, phoenix embers) |
 | `Decal` | `Random` | `true` | Pick a sheet at random per egg |
 | `Shop` | `Enabled` | `true` | Add the four Overtime catalogs and their full work-order chain |
-| `Deposit` | `BeltReachExtra` | `1.0` | Metres added to each horizontal side of the deposit machine's bucket pickup trigger; `0` is vanilla |
+| `Deposit` | `ExtendedPickup` | `true` | Widen the conveyor pickup and add the uniform magnet scan; `false` restores the vanilla pickup |
+| `Deposit` | `BeltReachExtra` | `1.0` | Metres added to each horizontal side of the pickup trigger |
+| `Deposit` | `BadgeGraceSeconds` | `30` | Seconds the belt pickup stays active after the badge is removed; `0` disables the grace |
 
 ## Known issues
 
