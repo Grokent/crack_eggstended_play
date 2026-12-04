@@ -62,6 +62,7 @@ namespace CrackEggstendedPlay
         private static WorkOrderStep _breachStep;
         private static bool _active;
         private static bool _installed;
+        private static DailyTaskSaveData _pending;
         private static ResourceType _lastResource;
         private static int _lastUnits;
 
@@ -170,6 +171,7 @@ namespace CrackEggstendedPlay
             }
 
             _installed = true;
+            ApplyPending(manager);
             EggstendedPlayPlugin.Log?.LogInfo(
                 "[WorkOrder] overtime orders installed: shell/tissue, bone/parasites, calcium/crystals, gold/breach.");
         }
@@ -413,12 +415,95 @@ namespace CrackEggstendedPlay
             }
         }
 
+        internal static void CaptureSave(DailyTaskSaveData data)
+        {
+            if (data == null || !(IsOurKey(data.stepKey) || IsOurKey(data.completedKey)))
+            {
+                return;
+            }
+            _pending = new DailyTaskSaveData
+            {
+                stepIndex = data.stepIndex,
+                stepProgress = data.stepProgress,
+                stepTarget = data.stepTarget,
+                stepKey = data.stepKey,
+                completedKey = data.completedKey
+            };
+        }
+
         internal static void AfterSaveLoaded(DailyTaskManager manager)
         {
             if (manager == null)
             {
                 return;
             }
+            WorkOrderStep current = manager.CurrentStep;
+            EggstendedPlayPlugin.Log?.LogInfo(
+                "[WorkOrder] load: live step " + (manager.StepIndex + 1) + " '" +
+                (current != null ? current.descriptionKey : "none") + "' " +
+                manager.Progress + "/" + manager.StepTarget +
+                (_pending != null ? ", saved '" + (_pending.stepKey ?? _pending.completedKey) + "' " +
+                 _pending.stepProgress + "/" + _pending.stepTarget : ""));
+            if (!IsOvertimeStep(current) && _pending != null)
+            {
+                ApplyPending(manager);
+            }
+            else
+            {
+                _pending = null;
+            }
+            _active = IsOvertimeStep(manager.CurrentStep);
+        }
+
+        private static bool IsOurKey(string key)
+        {
+            return key == ShellKey || key == TissueKey || key == BoneKey || key == GrubKey ||
+                   key == CalciumKey || key == CrystalKey || key == GoldKey || key == BreachKey;
+        }
+
+        private static void ApplyPending(DailyTaskManager manager)
+        {
+            if (manager == null || _pending == null)
+            {
+                return;
+            }
+            WorkOrderTrack track = FindTrack(manager);
+            if (track == null)
+            {
+                return;
+            }
+            int index;
+            if (IsOurKey(_pending.stepKey))
+            {
+                index = IndexOf(track, _pending.stepKey);
+            }
+            else if (IsOurKey(_pending.completedKey))
+            {
+                int completed = IndexOf(track, _pending.completedKey);
+                index = completed >= 0 ? completed + 1 : -1;
+            }
+            else
+            {
+                _pending = null;
+                return;
+            }
+            if (index < 0)
+            {
+                EggstendedPlayPlugin.Log?.LogWarning(
+                    "[WorkOrder] saved step '" + (_pending.stepKey ?? _pending.completedKey) +
+                    "' is not in the current track yet; will retry after installation.");
+                return;
+            }
+            manager.Network_stepIndex = index;
+            manager.Network_stepTarget = Mathf.Max(0, _pending.stepTarget);
+            manager.Network_progress = Mathf.Clamp(
+                _pending.stepProgress, 0, Mathf.Max(1, _pending.stepTarget));
+            RefreshHooks(manager, index);
+            EggstendedPlayPlugin.Log?.LogInfo(
+                "[WorkOrder] restored saved step " + (index + 1) + " '" +
+                (_pending.stepKey ?? _pending.completedKey) + "' " +
+                manager.Progress + "/" + manager.StepTarget + ".");
+            _pending = null;
             _active = IsOvertimeStep(manager.CurrentStep);
         }
 
@@ -489,6 +574,12 @@ namespace CrackEggstendedPlay
     [HarmonyPatch(typeof(DailyTaskManager), "LoadSaveData")]
     internal static class OvertimeWorkOrderLoadPatch
     {
+        [HarmonyPrefix]
+        private static void Prefix(DailyTaskSaveData data)
+        {
+            OvertimeWorkOrders.CaptureSave(data);
+        }
+
         [HarmonyPostfix]
         private static void Postfix(DailyTaskManager __instance)
         {

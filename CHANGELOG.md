@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3
+
+- Fixed Overtime work-order progress not surviving a save reload. The saved step key,
+  progress and target are captured before `DailyTaskManager.LoadSaveData`, then re-applied
+  after the Overtime track is installed if the live manager did not land on the stored step.
+  This also retries safely when the track is installed after the save data is read.
+
 ## 0.3.2
 
 - Fixed overtime saves loading with a fully repaired egg. The saved 24 m egg size is now
