@@ -37,6 +37,25 @@ game's own shell and default decal — in the config or from the lab console.
 A card reader beside the sedation desk offers to solve an active containment puzzle for
 **$50 / $150 / $250**, validated and charged server-side.
 
+## Overtime shop and mining rigs
+
+After a replacement egg lands, the work order board asks for **100 egg shells**, then **100
+tissue** delivered to the deposit machine. Finishing both unlocks the seventh **OVERTIME**
+catalog in the shop:
+
+| Item | Price |
+|---|---|
+| Mining Rig Mk I | $500 (1 per day) |
+| Wrecker I | $25,000 (1 per day) |
+| Chomper I | $15,000 (1 per day) |
+
+Story mining rigs run without a tank or hose: they cut flesh loose as pickups, peel shell
+chunks, and step down as each layer clears. They refuse to cut the containment plating and pop
+off when the area is finished. A rig works for about ten minutes before it needs a wrench
+repair; its info card shows Condition.
+
+The whole seventh tier can be turned off with `[Shop] Enabled = false` in the config.
+
 ## Console
 
 At the lab computer's `FACS>` terminal, type `DOUBLESHIFT`, then `EGG HELP`:

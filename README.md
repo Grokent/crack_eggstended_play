@@ -48,6 +48,25 @@ active it offers to solve it immediately — **$50 / $150 / $250** by warning st
 your badge; the server validates the puzzle, your distance and your funds, debits you, then
 resets the containment. It uses the game's own badge reader, prompt and insert animation.
 
+### Overtime shop and mining rigs
+
+After a replacement egg lands, the work order board asks for **100 egg shells**, then **100
+tissue** delivered to the deposit machine. Finishing both unlocks the seventh **OVERTIME**
+catalog in the shop:
+
+| Item | Price |
+|---|---|
+| Mining Rig Mk I | $500 (1 per day) |
+| Wrecker I | $25,000.00 (1 per day) |
+| Chomper I | $15,000.00 (1 per day) |
+
+Story mining rigs run without a tank or hose: they cut flesh loose as pickups, peel shell
+chunks, and step down as each layer clears. They refuse to cut the containment plating and pop
+off when the area is finished. A rig works for about ten minutes before it needs a wrench
+repair; its info card shows Condition.
+
+The whole seventh tier can be turned off with `[Shop] Enabled = false`.
+
 ## Install
 
 ### Recommended: Thunderstore
@@ -114,6 +133,7 @@ Config file: `BepInEx/config/Grokent.CrackEggstendedPlay.cfg`.
 | `Shell` | `Mottle` / `NormalStrength` | `0.35` / `0.2` | Surface look for `custom` |
 | `Decal` | `Enabled` | `true` | Apply a palette-matching decal (alien glyphs, phoenix embers) |
 | `Decal` | `Random` | `true` | Pick a sheet at random per egg |
+| `Shop` | `Enabled` | `true` | Add the OVERTIME (tier 7) catalog and its shell/tissue work orders |
 
 ## Known issues
 

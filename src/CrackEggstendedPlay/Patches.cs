@@ -103,6 +103,22 @@ namespace CrackEggstendedPlay
             {
                 __result = "OVERTIME APPLICATION APPROVED";
             }
+            else if (key == "Shop_Catalog_Overtime")
+            {
+                __result = "OVERTIME";
+            }
+            else if (key == "Info_MiningRig")
+            {
+                __result = "Wrench-serviceable mining rig";
+            }
+            else if (key == "WorkOrder_OvertimeShells")
+            {
+                __result = "Deposit 100 egg shells";
+            }
+            else if (key == "WorkOrder_OvertimeTissue")
+            {
+                __result = "Deposit 100 tissue";
+            }
             else if (key == "Menu_LeaveGame" && GameEndController.IsGameOver)
             {
                 __result = "RETURN TO WORK";

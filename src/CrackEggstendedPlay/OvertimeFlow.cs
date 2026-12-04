@@ -540,6 +540,8 @@ namespace CrackEggstendedPlay
             Pending = false;
             EggstendedPlayPlugin.Log?.LogInfo("[Overtime] hatch opened; playing the replacement egg delivery.");
 
+            OvertimeWorkOrders.Begin();
+
             BreakManager breakManager = BreakManager.instance;
             EggClawIntro claw = UnityEngine.Object.FindAnyObjectByType<EggClawIntro>();
             if (breakManager != null && claw != null)

@@ -1,3 +1,15 @@
+## 0.2.0
+
+- Added the OVERTIME (tier 7) story shop catalog, unlocked by two new work orders after the
+  replacement egg lands: deposit 100 egg shells, then 100 tissue. It sells the Mining Rig Mk I
+  ($500.00), Wrecker I ($25,000.00) and Chomper I ($15,000.00), each limit one per day.
+- Added story-mode mining rigs: no tank or hose, flesh drops as loose pickups, shell chunks
+  peel off, the rig steps down as each layer clears, it will not cut the containment plating,
+  and it pops off when the area is finished.
+- Mining rigs wear out after about ten minutes of work and are repaired with the wrench. The
+  world-info card shows Condition instead of durability.
+- Added `[Shop] Enabled` (default `true`) to remove the seventh catalog and its work orders.
+
 ## 0.1.4
 
 - Added an always-on glow layer to the alien and phoenix decals. Alien glows light purple;

@@ -114,6 +114,22 @@ namespace CrackEggstendedPlay
                     }
                     Print(app, OvertimeFlow.ServerTossEgg(out string tossMessage) ? tossMessage : tossMessage);
                     break;
+                case "UNLOCK":
+                    if (!ServerCheck(app))
+                    {
+                        break;
+                    }
+                    if (parts.Length > 2 && parts[2] == "SHOP")
+                    {
+                        Print(app, OvertimeWorkOrders.ForceUnlockShop()
+                            ? "OVERTIME catalog unlocked."
+                            : "OVERTIME catalog is disabled in the config.");
+                    }
+                    else
+                    {
+                        Print(app, "usage: EGG UNLOCK SHOP");
+                    }
+                    break;
                 case "AGITATE":
                     if (!ServerCheck(app))
                     {

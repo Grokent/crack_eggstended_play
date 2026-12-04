@@ -12,7 +12,7 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.1.4";
+        public const string Version = "0.2.0";
 
         // Fixed values: these are design constants, not player options.
         internal const float EggHeight = 24f;
@@ -43,6 +43,8 @@ namespace CrackEggstendedPlay
         internal static ConfigEntry<float> EggNormalStrength;
         internal static ConfigEntry<bool> DecalsEnabled;
         internal static ConfigEntry<bool> DecalsRandom;
+        internal static ConfigEntry<bool> ShopEnabled;
+        internal static ConfigEntry<float> RigRepairSeconds;
 
         private void Awake()
         {
@@ -82,6 +84,9 @@ namespace CrackEggstendedPlay
                 new ConfigDefinition("BabySeal", "PillWeight"),
                 new ConfigDefinition("BabySeal", "SpawnKey"),
                 new ConfigDefinition("BabySeal", "SpawnKeyEnabled"),
+                new ConfigDefinition("Rig", "KeepMining"),
+                new ConfigDefinition("Rig", "GrowRadiusBy"),
+                new ConfigDefinition("Rig", "MaxRadius"),
                 new ConfigDefinition("Pinata", "Height"),
                 new ConfigDefinition("Pinata", "StrikesToBreak"),
                 new ConfigDefinition("Pinata", "RollsMin"),
@@ -124,6 +129,13 @@ namespace CrackEggstendedPlay
             DecalsRandom = Config.Bind(
                 "Decal", "Random", true,
                 "Pick a sheet at random for each new egg.");
+            ShopEnabled = Config.Bind(
+                "Shop", "Enabled", true,
+                "Add the OVERTIME (tier 7) catalog and its shell/tissue work orders to the " +
+                "story shop. Off leaves the vanilla six catalogs untouched.");
+            RigRepairSeconds = Config.Bind(
+                "Rig", "RepairSeconds", 600f,
+                "Seconds of continuous story-rig work before it breaks down and needs a wrench repair.");
 
             new Harmony(Guid).PatchAll();
             OvertimeFlow.Init();
@@ -137,6 +149,7 @@ namespace CrackEggstendedPlay
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            StoryMiningRig.ResetForScene();
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -148,6 +161,8 @@ namespace CrackEggstendedPlay
             EggPalette.ResetForScene();
             EndUi.ResetBlackout();
             PuzzleBypassFlow.ResetForScene();
+            StoryMiningRig.InitForScene(scene);
+            OvertimeWorkOrders.InstallForScene();
             StartCoroutine(PuzzleBypassFlow.SpawnWhenReady());
             StartCoroutine(SelfCheck.LogEggFacts());
         }
@@ -156,6 +171,7 @@ namespace CrackEggstendedPlay
         {
             OvertimeFlow.EnsureHandlers();
             PuzzleBypassFlow.Update();
+            StoryMiningRig.Update();
         }
 
         internal static void Verbose(string message)
