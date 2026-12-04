@@ -12,7 +12,7 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.3.1";
+        public const string Version = "0.3.2";
 
         // Fixed values: these are design constants, not player options.
         internal const float EggHeight = 24f;

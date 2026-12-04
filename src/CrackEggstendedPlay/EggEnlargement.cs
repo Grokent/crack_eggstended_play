@@ -66,10 +66,13 @@ namespace CrackEggstendedPlay
                 return;
             }
 
-            EggMeshGenerator mesh = Object.FindAnyObjectByType<EggMeshGenerator>();
-            EggTerrain terrain = Object.FindAnyObjectByType<EggTerrain>();
+            EggMeshGenerator mesh = FindComponent<EggMeshGenerator>();
+            EggTerrain terrain = FindComponent<EggTerrain>();
             if (mesh == null || terrain == null)
             {
+                EggstendedPlayPlugin.Log?.LogWarning(
+                    "[Egg] saved overtime size could not be applied: egg mesh=" +
+                    (mesh != null) + " terrain=" + (terrain != null) + ".");
                 return;
             }
             FieldInfo heightField = AccessTools.Field(typeof(EggMeshGenerator), "_height");
@@ -108,6 +111,17 @@ namespace CrackEggstendedPlay
                 " m, seed " + seed + ".");
         }
 
+        private static T FindComponent<T>() where T : Component
+        {
+            T found = Object.FindAnyObjectByType<T>();
+            if (found != null)
+            {
+                return found;
+            }
+            T[] all = Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            return all != null && all.Length > 0 ? all[0] : null;
+        }
+
         private static bool SaveNeedsOvertimeBuild(out string runId)
         {
             runId = null;
@@ -135,7 +149,7 @@ namespace CrackEggstendedPlay
                     // The reset checkpoint deliberately has no egg; the marker decides.
                     return true;
                 }
-                EggTerrain terrain = Object.FindAnyObjectByType<EggTerrain>();
+                EggTerrain terrain = FindComponent<EggTerrain>();
                 FieldInfo chunksField = AccessTools.Field(typeof(EggTerrain), "numChunks");
                 Vector3Int current = chunksField != null && terrain != null
                     ? (Vector3Int)chunksField.GetValue(terrain)
@@ -622,6 +636,23 @@ namespace CrackEggstendedPlay
         private static System.Collections.IEnumerator Empty()
         {
             yield break;
+        }
+    }
+}
+
+namespace CrackEggstendedPlay
+{
+    /// <summary>
+    /// Retry the saved overtime sizing at the last possible moment before EggTerrain
+    /// builds. The sceneLoaded hook can run before the egg objects are active.
+    /// </summary>
+    [HarmonyPatch(typeof(EggTerrain), "Start")]
+    internal static class EggTerrainStartOvertimeSizePatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix()
+        {
+            EggEnlargement.PrepareSavedOvertimeBeforeBuild();
         }
     }
 }

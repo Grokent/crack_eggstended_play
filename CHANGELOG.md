@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+- Fixed overtime saves loading with a fully repaired egg. The saved 24 m egg size is now
+  applied at `EggTerrain.Start`, immediately before the terrain grid is built, instead of
+  only during `sceneLoaded` when the egg objects could still be inactive. Excavation,
+  shell damage and deposit removals now restore normally.
+
 ## 0.3.1
 
 - The deposit machine's pickup reach is now a uniform server-side scan around the belt
