@@ -265,12 +265,13 @@ namespace CrackEggstendedPlay
                 EndUi.StopCinematics();
             }
 
-            // Drop rack-stowed tools and eject embedded support spikes only now, after
-            // the aerial shot and during the credits/black, so the player's last view
-            // of their work is intact.
+            // Drop rack-stowed tools, pop planted mining rigs off the old egg and eject
+            // embedded support spikes only now, after the aerial shot and during the
+            // credits/black, so the player's last view of their work is intact.
             int released = RackTools.ServerDropAllRackTools();
+            int rigs = StoryMiningRig.ServerDetachAllRigs();
             int spikes = EjectSupportSpikes();
-            if (released > 0 || spikes > 0)
+            if (released > 0 || rigs > 0 || spikes > 0)
             {
                 yield return new WaitForSecondsRealtime(3f);
             }
@@ -523,6 +524,11 @@ namespace CrackEggstendedPlay
             if (breakManager != null)
             {
                 SetField(breakManager, "_endGameStarted", false);
+                // ServerBeginEndGame freezes the day clock for the credits. The frozen
+                // flag is a plain server field and survives the checkpoint load, so
+                // StartWork's Resume would otherwise be a no-op and the work clock would
+                // never tick again.
+                breakManager.Clock?.Unfreeze();
             }
 
             EndingProps.ResetServer();
@@ -547,6 +553,16 @@ namespace CrackEggstendedPlay
             if (breakManager != null && claw != null)
             {
                 breakManager.Network_eggTouchdownTime = GameTime.Now + claw.SecondsUntilTouchdown;
+            }
+
+            // The ending froze the day clock; StartWork's own Resume already ran (and
+            // no-opped) before this postfix. Clear the freeze and start it explicitly so
+            // the workday counts up again as soon as the hatch opens.
+            if (GameMode.IsStory && breakManager != null && breakManager.Clock != null)
+            {
+                breakManager.Clock.Unfreeze();
+                breakManager.Clock.Resume();
+                EggstendedPlayPlugin.Log?.LogInfo("[Overtime] day clock unfrozen and resumed with the hatch.");
             }
 
             // Arm before the RPC: the host's EventDirector.Update can run before the

@@ -107,6 +107,18 @@ namespace CrackEggstendedPlay
             {
                 __result = "OVERTIME";
             }
+            else if (key == "Shop_Catalog_Overtime2")
+            {
+                __result = "OVERTIME²";
+            }
+            else if (key == "Shop_Catalog_Overtime3")
+            {
+                __result = "OVERTIME³";
+            }
+            else if (key == "Shop_Catalog_Lifetime")
+            {
+                __result = "LIFETIME";
+            }
             else if (key == "Info_MiningRig")
             {
                 __result = "Wrench-serviceable mining rig";
@@ -118,6 +130,30 @@ namespace CrackEggstendedPlay
             else if (key == "WorkOrder_OvertimeTissue")
             {
                 __result = "Deposit 100 tissue";
+            }
+            else if (key == "WorkOrder_Overtime2Bone")
+            {
+                __result = "Deposit $3,250 of bone";
+            }
+            else if (key == "WorkOrder_Overtime2Grubs")
+            {
+                __result = "Shred 12 parasites";
+            }
+            else if (key == "WorkOrder_Overtime3Calcium")
+            {
+                __result = "Shred $7,000 of calcium";
+            }
+            else if (key == "WorkOrder_Overtime3Crystals")
+            {
+                __result = "Find 60 crystal deposits";
+            }
+            else if (key == "WorkOrder_LifetimeGold")
+            {
+                __result = "Deposit $1,450 of gold";
+            }
+            else if (key == "WorkOrder_LifetimeBreach")
+            {
+                __result = "Breach the containment plating";
             }
             else if (key == "Menu_LeaveGame" && GameEndController.IsGameOver)
             {

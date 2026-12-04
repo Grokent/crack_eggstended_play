@@ -50,22 +50,30 @@ resets the containment. It uses the game's own badge reader, prompt and insert a
 
 ### Overtime shop and mining rigs
 
-After a replacement egg lands, the work order board asks for **100 egg shells**, then **100
-tissue** delivered to the deposit machine. Finishing both unlocks the seventh **OVERTIME**
-catalog in the shop:
+After a replacement egg lands, the work order chain unlocks the Overtime catalogs one tier at a
+time. Each pair is a stretch on a used egg and comfortable on a fresh one:
 
-| Item | Price |
+- **100 egg shells → 100 tissue** unlocks **OVERTIME**.
+- **$3,250 bone → 12 parasites** unlocks **OVERTIME²**.
+- **$7,000 calcium → 60 crystal deposits** unlocks **OVERTIME³**.
+- **$1,450 gold → breach the containment plating** unlocks **LIFETIME**.
+
+Each completed order pays a one-time crew reward, split between players: $500, $750, $4,000,
+$6,000, $7,500, $10,000, $8,000 and $25,000 in chain order.
+
+| Catalog | Items (incremental price, one per day) |
 |---|---|
-| Mining Rig Mk I | $500 (1 per day) |
-| Wrecker I | $25,000.00 (1 per day) |
-| Chomper I | $15,000.00 (1 per day) |
+| **OVERTIME** | Thumper Mk I — $6,500 · Chomper Mk I — $15,000 · Mining Rig Mk I — $500 (2x) |
+| **OVERTIME²** | Thumper Mk II — $12,000 · Chomper Mk II — $30,000 · Mining Rig Mk II — $1,800 (2x) |
+| **OVERTIME³** | Wrecker Mk I — $25,000 · Melter Mk I — $60,000 · Mining Rig Mk III — $5,000 (2x) |
+| **LIFETIME** | Wrecker Mk II — $45,000 · Melter Mk II — $85,000 · Dynamite Launcher — $5,000 · Dynamite Mk III — $150 (2 per day) |
 
 Story mining rigs run without a tank or hose: they cut flesh loose as pickups, peel shell
 chunks, and step down as each layer clears. They refuse to cut the containment plating and pop
 off when the area is finished. A rig works for about ten minutes before it needs a wrench
 repair; its info card shows Condition.
 
-The whole seventh tier can be turned off with `[Shop] Enabled = false`.
+The whole overtime shop can be turned off with `[Shop] Enabled = false`.
 
 ## Install
 
@@ -133,7 +141,8 @@ Config file: `BepInEx/config/Grokent.CrackEggstendedPlay.cfg`.
 | `Shell` | `Mottle` / `NormalStrength` | `0.35` / `0.2` | Surface look for `custom` |
 | `Decal` | `Enabled` | `true` | Apply a palette-matching decal (alien glyphs, phoenix embers) |
 | `Decal` | `Random` | `true` | Pick a sheet at random per egg |
-| `Shop` | `Enabled` | `true` | Add the OVERTIME (tier 7) catalog and its shell/tissue work orders |
+| `Shop` | `Enabled` | `true` | Add the four Overtime catalogs and their full work-order chain |
+| `Deposit` | `BeltReachExtra` | `1.0` | Metres added to each horizontal side of the deposit machine's bucket pickup trigger; `0` is vanilla |
 
 ## Known issues
 

@@ -12,7 +12,7 @@ namespace CrackEggstendedPlay
     public sealed class EggstendedPlayPlugin : BaseUnityPlugin
     {
         public const string Guid = "Grokent.CrackEggstendedPlay";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
 
         // Fixed values: these are design constants, not player options.
         internal const float EggHeight = 24f;
@@ -44,6 +44,7 @@ namespace CrackEggstendedPlay
         internal static ConfigEntry<bool> DecalsEnabled;
         internal static ConfigEntry<bool> DecalsRandom;
         internal static ConfigEntry<bool> ShopEnabled;
+        internal static ConfigEntry<float> BeltReachExtra;
         internal static ConfigEntry<float> RigRepairSeconds;
 
         private void Awake()
@@ -131,8 +132,12 @@ namespace CrackEggstendedPlay
                 "Pick a sheet at random for each new egg.");
             ShopEnabled = Config.Bind(
                 "Shop", "Enabled", true,
-                "Add the OVERTIME (tier 7) catalog and its shell/tissue work orders to the " +
+                "Add the Overtime store catalogs and their full work-order chain to the " +
                 "story shop. Off leaves the vanilla six catalogs untouched.");
+            BeltReachExtra = Config.Bind(
+                "Deposit", "BeltReachExtra", 1f,
+                "Metres added to each horizontal side of the deposit machine's bucket pickup " +
+                "trigger, so buckets are pulled in from farther away. 0 keeps vanilla.");
             RigRepairSeconds = Config.Bind(
                 "Rig", "RepairSeconds", 600f,
                 "Seconds of continuous story-rig work before it breaks down and needs a wrench repair.");

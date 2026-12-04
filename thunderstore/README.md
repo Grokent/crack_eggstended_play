@@ -27,7 +27,7 @@ Each new egg rolls one of three looks, with matching flesh colours:
 |---|---|---|
 | robin | pale blue with rust speckles | none |
 | phoenix | white with yellow-orange mottling | one of two ember sheets |
-| alien | cyan | one of four alien-writing sheets |
+| alien | dark purple | one of four alien-writing sheets |
 
 `Palette = random` is the default. You can also pin `redbird`, `custom`, or `original` — the
 game's own shell and default decal — in the config or from the lab console.
@@ -39,22 +39,30 @@ A card reader beside the sedation desk offers to solve an active containment puz
 
 ## Overtime shop and mining rigs
 
-After a replacement egg lands, the work order board asks for **100 egg shells**, then **100
-tissue** delivered to the deposit machine. Finishing both unlocks the seventh **OVERTIME**
-catalog in the shop:
+After a replacement egg lands, the work order chain unlocks the Overtime catalogs one tier at a
+time. Each pair is a stretch on a used egg and comfortable on a fresh one:
 
-| Item | Price |
+- **100 egg shells → 100 tissue** unlocks **OVERTIME**.
+- **$3,250 bone → 12 parasites** unlocks **OVERTIME²**.
+- **$7,000 calcium → 60 crystal deposits** unlocks **OVERTIME³**.
+- **$1,450 gold → breach the containment plating** unlocks **LIFETIME**.
+
+Each completed order pays a one-time crew reward, split between players: $500, $750, $4,000,
+$6,000, $7,500, $10,000, $8,000 and $25,000 in chain order.
+
+| Catalog | Items (incremental price, one per day) |
 |---|---|
-| Mining Rig Mk I | $500 (1 per day) |
-| Wrecker I | $25,000 (1 per day) |
-| Chomper I | $15,000 (1 per day) |
+| **OVERTIME** | Thumper Mk I — $6,500 · Chomper Mk I — $15,000 · Mining Rig Mk I — $500 (2x) |
+| **OVERTIME²** | Thumper Mk II — $12,000 · Chomper Mk II — $30,000 · Mining Rig Mk II — $1,800 (2x) |
+| **OVERTIME³** | Wrecker Mk I — $25,000 · Melter Mk I — $60,000 · Mining Rig Mk III — $5,000 (2x) |
+| **LIFETIME** | Wrecker Mk II — $45,000 · Melter Mk II — $85,000 · Dynamite Launcher — $5,000 · Dynamite Mk III — $150 (2 per day) |
 
 Story mining rigs run without a tank or hose: they cut flesh loose as pickups, peel shell
 chunks, and step down as each layer clears. They refuse to cut the containment plating and pop
 off when the area is finished. A rig works for about ten minutes before it needs a wrench
 repair; its info card shows Condition.
 
-The whole seventh tier can be turned off with `[Shop] Enabled = false` in the config.
+The whole overtime shop can be turned off with `[Shop] Enabled = false` in the config.
 
 ## Console
 

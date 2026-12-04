@@ -9,86 +9,180 @@ using UnityEngine.UI;
 namespace CrackEggstendedPlay
 {
     /// <summary>
-    /// Adds the Overtime catalog to the story shop and makes the catalog sidebar
-    /// scrollable. Wrecker I and Chomper I reuse the incremental prefabs, icons and
-    /// prices; they are the first tier of each tool line. Story mode also gets the
-    /// first mining rig for $0 and unlimited purchases so it can be tested.
+    /// Adds four Overtime shop catalogs to the story shop and makes the catalog sidebar
+    /// scrollable:
+    ///   OVERTIME   Thumper Mk I, Chomper Mk I, Mining Rig Mk I
+    ///   OVERTIME²  Thumper Mk II, Chomper Mk II, Mining Rig Mk II
+    ///   OVERTIME³  Wrecker Mk I, Melter Mk I, Mining Rig Mk III
+    ///   LIFETIME   Wrecker Mk II, Melter Mk II, Dynamite Launcher, Dynamite Mk III (2/day)
+    /// Items reuse the incremental prefabs and icons. Tools use the incremental price;
+    /// mining rigs cost double. Every item is limited to one purchase per day. The whole
+    /// set is gated behind the shell/tissue work orders.
     /// </summary>
     internal static class ShopOvertimeCatalog
     {
-        private const string CatalogKey = "Shop_Catalog_Overtime";
-        private const string CatalogName = "Overtime";
-        private static ShopCatalog _catalog;
+        internal const string OvertimeKey = "Shop_Catalog_Overtime";
+        internal const string Overtime2Key = "Shop_Catalog_Overtime2";
+        internal const string Overtime3Key = "Shop_Catalog_Overtime3";
+        internal const string LifetimeKey = "Shop_Catalog_Lifetime";
+
+        private static ShopCatalog[] _catalogs;
+        private static Dictionary<string, Sprite> _sprites;
         private static bool _logged;
 
-        internal static ShopCatalog Catalog => _catalog;
+        internal static ShopCatalog[] All => _catalogs;
+
+        internal static ShopCatalog Catalog =>
+            _catalogs != null && _catalogs.Length > 0 ? _catalogs[0] : null;
 
         /// <summary>
-        /// `[Shop] Enabled`. Off keeps the catalog and its work orders out of the game
+        /// `[Shop] Enabled`. Off keeps the catalogs and their work orders out of the game
         /// entirely, leaving the vanilla six catalogs unchanged.
         /// </summary>
         internal static bool Enabled =>
             EggstendedPlayPlugin.ShopEnabled == null || EggstendedPlayPlugin.ShopEnabled.Value;
 
-        internal static ShopCatalog Ensure(string[] catalogNames)
+        internal static ShopCatalog[] EnsureAll()
         {
             if (!Enabled)
             {
                 return null;
             }
-            if (_catalog != null)
+            if (_catalogs != null)
             {
-                return _catalog;
+                return _catalogs;
             }
 
             ToolTierList tiers = Resources.Load<ToolTierList>("Incremental/ToolTiers");
             if (tiers == null || tiers.tiers == null)
             {
-                EggstendedPlayPlugin.Log?.LogWarning("[Shop] Incremental/ToolTiers not found; Overtime catalog skipped.");
+                EggstendedPlayPlugin.Log?.LogWarning("[Shop] Incremental/ToolTiers not found; Overtime catalogs skipped.");
                 return null;
             }
 
-            ToolTierList.Tier wrecker = FindTier(tiers, "wrecker1");
-            ToolTierList.Tier chomper = FindTier(tiers, "grab1");
-            if (wrecker == null || chomper == null)
+            List<ShopCatalog> catalogs = new List<ShopCatalog>(4);
+            catalogs.Add(Build("Overtime", OvertimeKey,
+                TierItem(tiers, "thumper2", "Item_Thumper_Tier2_Name", "Icon_Thumper_Tier2"),
+                TierItem(tiers, "grab1", "Item_Grab_Tier1_Name", "Icon_Grab_Tier1"),
+                RigItem(tiers, "rig", "Item_MiningRig_Name", "Icon_MiningRig_Tier1")));
+            catalogs.Add(Build("Overtime2", Overtime2Key,
+                TierItem(tiers, "thumper3", "Item_Thumper_Tier3_Name", "Icon_Thumper_Tier3"),
+                TierItem(tiers, "grab2", "Item_Grab_Tier2_Name", "Icon_Grab_Tier2"),
+                RigItem(tiers, "rig2", "Item_MiningRig2_Name", "Icon_MiningRig_Tier2")));
+            catalogs.Add(Build("Overtime3", Overtime3Key,
+                TierItem(tiers, "wrecker1", "Item_Wrecker_Tier1_Name", "Icon_Wrecker_Tier1"),
+                TierItem(tiers, "melter1", "Item_Melter_Tier1_Name", "Icon_Melter_Tier1"),
+                RigItem(tiers, "rig3", "Item_MiningRig3_Name", "Icon_MiningRig_Tier3")));
+            catalogs.Add(Build("Lifetime", LifetimeKey,
+                TierItem(tiers, "wrecker2", "Item_Wrecker_Tier2_Name", "Icon_Wrecker_Tier2"),
+                TierItem(tiers, "melter2", "Item_Melter_Tier2_Name", "Icon_Melter_Tier2"),
+                TierItem(tiers, "dynamitelauncher", "Item_DynamiteLauncher_Name", "Icon_DynamiteLauncher_Tier1"),
+                BulkItem(tiers, "dynamite3", "Item_Dynamite_Tier3_Name", "Icon_Dynamite_Tier3", 2)));
+            catalogs.RemoveAll(catalog => catalog == null);
+            if (catalogs.Count == 0)
             {
-                EggstendedPlayPlugin.Log?.LogWarning(
-                    "[Shop] wrecker1/grab1 missing from ToolTiers; Overtime catalog skipped.");
+                EggstendedPlayPlugin.Log?.LogWarning("[Shop] no Overtime tiers found; catalogs skipped.");
                 return null;
             }
 
-            EnsurePrefabRegistered(wrecker);
-            EnsurePrefabRegistered(chomper);
-
-            List<ShopItemData> items = new List<ShopItemData>();
-            ToolTierList.Tier rig = GameMode.IsStory ? FindTier(tiers, "rig") : null;
-            if (rig != null)
-            {
-                EnsurePrefabRegistered(rig);
-                // Story rig: double the incremental base rig price ($250 -> $500), one per day.
-                items.Add(MakeItem(rig, "Item_MiningRig_Name", 50000, 1, true));
-            }
-            items.Add(MakeItem(wrecker, "Item_Wrecker_Tier1_Name", null, 1, true));
-            items.Add(MakeItem(chomper, "Item_Grab_Tier1_Name", null, 1, true));
-
-            _catalog = ScriptableObject.CreateInstance<ShopCatalog>();
-            _catalog.name = "ShopCatalog_Overtime";
-            _catalog.catalogName = CatalogKey;
-            // The overtime work orders unlock this catalog after the tissue deposit.
-            _catalog.unlockedFromStart = false;
-            _catalog.minDailySales = 1;
-            _catalog.maxDailySales = 1;
-            _catalog.items = items.ToArray();
+            _catalogs = catalogs.ToArray();
             if (!_logged)
             {
                 _logged = true;
-                EggstendedPlayPlugin.Log?.LogInfo(
-                    "[Shop] Overtime catalog created: " +
-                    (rig != null ? "rig $500.00 (1/day), " : "") +
-                    $"wrecker1 ${wrecker.priceCents / 100f:0.00}, " +
-                    $"grab1 ${chomper.priceCents / 100f:0.00}.");
+                for (int i = 0; i < _catalogs.Length; i++)
+                {
+                    ShopItemData[] items = _catalogs[i].items ?? Array.Empty<ShopItemData>();
+                    List<string> names = new List<string>(items.Length);
+                    for (int j = 0; j < items.Length; j++)
+                    {
+                        names.Add($"{items[j].itemName} ${items[j].price / 100f:0.00} " +
+                                  $"icon={(items[j].icon != null ? items[j].icon.name : "MISSING")}");
+                    }
+                    EggstendedPlayPlugin.Log?.LogInfo(
+                        "[Shop] " + _catalogs[i].catalogName + " created: " + string.Join(", ", names) + ".");
+                }
             }
-            return _catalog;
+            return _catalogs;
+        }
+
+        private static ShopCatalog Build(string name, string key, params ShopItemData[] items)
+        {
+            List<ShopItemData> present = new List<ShopItemData>(items.Length);
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i] != null)
+                {
+                    present.Add(items[i]);
+                }
+            }
+            if (present.Count == 0)
+            {
+                return null;
+            }
+
+            ShopCatalog catalog = ScriptableObject.CreateInstance<ShopCatalog>();
+            catalog.name = "ShopCatalog_" + name;
+            catalog.catalogName = key;
+            // The overtime work orders unlock every tier after the tissue deposit.
+            catalog.unlockedFromStart = false;
+            catalog.minDailySales = 1;
+            catalog.maxDailySales = 1;
+            catalog.items = present.ToArray();
+            return catalog;
+        }
+
+        private static ShopItemData TierItem(
+            ToolTierList tiers,
+            string tierKey,
+            string nameKey,
+            string iconName)
+        {
+            ToolTierList.Tier tier = FindTier(tiers, tierKey);
+            if (tier == null)
+            {
+                EggstendedPlayPlugin.Log?.LogWarning("[Shop] " + tierKey + " missing from ToolTiers.");
+                return null;
+            }
+            EnsurePrefabRegistered(tier);
+            if (tier.prefab is MiningRig rig)
+            {
+                StoryMiningRig.EnsureStoryPrefab(rig);
+            }
+            return MakeItem(tier, nameKey, iconName);
+        }
+
+        /// <summary>
+        /// Mining rigs cost double their incremental price; the story rig is a
+        /// convenience purchase and should feel like an investment.
+        /// </summary>
+        private static ShopItemData RigItem(
+            ToolTierList tiers,
+            string tierKey,
+            string nameKey,
+            string iconName)
+        {
+            ShopItemData item = TierItem(tiers, tierKey, nameKey, iconName);
+            if (item != null)
+            {
+                item.price *= 2;
+            }
+            return item;
+        }
+
+        /// <summary>Stackable consumable with its own per-day stock.</summary>
+        private static ShopItemData BulkItem(
+            ToolTierList tiers,
+            string tierKey,
+            string nameKey,
+            string iconName,
+            int perDay)
+        {
+            ShopItemData item = TierItem(tiers, tierKey, nameKey, iconName);
+            if (item != null)
+            {
+                item.maxPurchases = Mathf.Max(1, perDay);
+            }
+            return item;
         }
 
         private static ToolTierList.Tier FindTier(ToolTierList tiers, string key)
@@ -104,28 +198,21 @@ namespace CrackEggstendedPlay
             return null;
         }
 
-        private static ShopItemData MakeItem(
-            ToolTierList.Tier tier,
-            string nameKey,
-            int? priceCents = null,
-            int maxPurchases = 1,
-            bool resetDaily = false)
+        private static ShopItemData MakeItem(ToolTierList.Tier tier, string nameKey, string iconName)
         {
             ShopItemData item = ScriptableObject.CreateInstance<ShopItemData>();
             item.name = "ShopItem_Overtime_" + tier.key;
             item.itemName = nameKey;
             item.tagline = string.Empty;
             item.footnote = string.Empty;
-            // ToolTierList icons for the OVERTIME tiers are blank placeholders. The
-            // prefabs carry the real 3/4-rendered Icon_* sprites, exactly like the UV
-            // Light mod uses the flashlight prefab's own icon.
-            item.icon = PrefabIcon(tier) ?? tier.icon;
-            item.price = priceCents ?? tier.priceCents;
+            item.icon = Icon(tier, iconName);
+            // Incremental price, one purchase per day.
+            item.price = tier.priceCents;
             item.shippingCents = 0;
             item.spawnPrefab = tier.prefab != null ? tier.prefab.gameObject : null;
             item.features = Array.Empty<string>();
-            item.maxPurchases = maxPurchases;
-            item.resetDaily = resetDaily;
+            item.maxPurchases = 1;
+            item.resetDaily = true;
             return item;
         }
 
@@ -133,15 +220,18 @@ namespace CrackEggstendedPlay
         {
             if (!Enabled)
             {
-                EggstendedPlayPlugin.Log?.LogInfo("[Shop] OVERTIME catalog is disabled in the config.");
+                EggstendedPlayPlugin.Log?.LogInfo("[Shop] Overtime catalogs are disabled in the config.");
                 return false;
             }
-            ShopCatalog catalog = _catalog ?? Ensure(null);
-            if (catalog == null)
+            ShopCatalog[] catalogs = EnsureAll();
+            if (catalogs == null || catalogs.Length == 0)
             {
                 return false;
             }
-            catalog.unlockedFromStart = true;
+            for (int i = 0; i < catalogs.Length; i++)
+            {
+                catalogs[i].unlockedFromStart = true;
+            }
             MethodInfo refresh = AccessTools.Method(typeof(ShopApp), "UpdateCatalogUnlockStates");
             ShopApp[] shops = UnityEngine.Object.FindObjectsByType<ShopApp>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -163,6 +253,17 @@ namespace CrackEggstendedPlay
             return true;
         }
 
+        private static Sprite Icon(ToolTierList.Tier tier, string iconName)
+        {
+            Sprite icon = PrefabIcon(tier);
+            if (icon != null)
+            {
+                return icon;
+            }
+            Sprite fallback = FindSprite(iconName);
+            return fallback != null ? fallback : tier.icon;
+        }
+
         private static Sprite PrefabIcon(ToolTierList.Tier tier)
         {
             if (tier == null || tier.prefab == null)
@@ -170,6 +271,32 @@ namespace CrackEggstendedPlay
                 return null;
             }
             return AccessTools.FieldRefAccess<HeldItem, Sprite>("icon")(tier.prefab);
+        }
+
+        /// <summary>
+        /// The prefabs normally carry the authored Icon_* sprite. If a prefab's icon is
+        /// missing (modded/upgraded builds), fall back to the same sprite by name.
+        /// </summary>
+        private static Sprite FindSprite(string iconName)
+        {
+            if (string.IsNullOrEmpty(iconName))
+            {
+                return null;
+            }
+            if (_sprites == null)
+            {
+                _sprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+                Sprite[] all = Resources.FindObjectsOfTypeAll<Sprite>();
+                for (int i = 0; i < all.Length; i++)
+                {
+                    Sprite sprite = all[i];
+                    if (sprite != null && !_sprites.ContainsKey(sprite.name))
+                    {
+                        _sprites[sprite.name] = sprite;
+                    }
+                }
+            }
+            return _sprites.TryGetValue(iconName, out Sprite found) ? found : null;
         }
 
         private static void EnsurePrefabRegistered(ToolTierList.Tier tier)
@@ -214,18 +341,25 @@ namespace CrackEggstendedPlay
             {
                 catalogs = Array.Empty<ShopCatalog>();
             }
-            if (HasCatalog(catalogs, CatalogKey))
+            ShopCatalog[] ours = EnsureAll();
+            if (ours == null)
             {
                 return;
             }
-            ShopCatalog catalog = Ensure(null);
-            if (catalog == null)
+            List<ShopCatalog> list = new List<ShopCatalog>(catalogs);
+            bool changed = false;
+            for (int i = 0; i < ours.Length; i++)
             {
-                return;
+                if (ours[i] != null && !HasCatalog(catalogs, ours[i].catalogName))
+                {
+                    list.Add(ours[i]);
+                    changed = true;
+                }
             }
-            Array.Resize(ref catalogs, catalogs.Length + 1);
-            catalogs[catalogs.Length - 1] = catalog;
-            field.SetValue(app, catalogs);
+            if (changed)
+            {
+                field.SetValue(app, list.ToArray());
+            }
         }
 
         internal static void AddCatalogToState(ShopStateManager state)
@@ -236,18 +370,25 @@ namespace CrackEggstendedPlay
             {
                 catalogs = Array.Empty<ShopCatalog>();
             }
-            if (HasCatalog(catalogs, CatalogKey))
+            ShopCatalog[] ours = EnsureAll();
+            if (ours == null)
             {
                 return;
             }
-            ShopCatalog catalog = Ensure(null);
-            if (catalog == null)
+            List<ShopCatalog> list = new List<ShopCatalog>(catalogs);
+            bool changed = false;
+            for (int i = 0; i < ours.Length; i++)
             {
-                return;
+                if (ours[i] != null && !HasCatalog(catalogs, ours[i].catalogName))
+                {
+                    list.Add(ours[i]);
+                    changed = true;
+                }
             }
-            Array.Resize(ref catalogs, catalogs.Length + 1);
-            catalogs[catalogs.Length - 1] = catalog;
-            field.SetValue(state, catalogs);
+            if (changed)
+            {
+                field.SetValue(state, list.ToArray());
+            }
         }
 
         internal static void MakeScrollable(ShopApp app)

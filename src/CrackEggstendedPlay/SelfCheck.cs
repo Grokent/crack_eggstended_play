@@ -64,8 +64,11 @@ namespace CrackEggstendedPlay
             Method(typeof(DailyTaskManager), "LoadSaveData", missing, typeof(DailyTaskSaveData));
             Method(typeof(DailyTaskManager), "CompleteStep", missing, typeof(WorkOrderStep));
             Method(typeof(DailyTaskManager), "ServerAssignStepTarget", missing);
+            Method(typeof(DailyTaskManager), "Awake", missing);
             Method(typeof(DepositMachine), "CalculatePayout", missing, typeof(HeldItem));
             Method(typeof(DepositMachine), "AwardDeposit", missing, typeof(int), typeof(ulong), typeof(string), typeof(ResourceType), typeof(bool), typeof(float));
+            Method(typeof(DepositMachine), "OnEnable", missing);
+            Field(typeof(DepositMachine), "detectionTrigger", missing);
             Property(typeof(Bucket), "CurrentUnits", missing);
             Property(typeof(Bucket), "ResourceData", missing);
 
@@ -113,11 +116,15 @@ namespace CrackEggstendedPlay
             Field(typeof(Wrench), "conditionPerHit", missing);
             Method(typeof(IncrementalTank), "ServerRigLump", missing, typeof(MiningRig), typeof(Vector3), typeof(int), typeof(float));
             Method(typeof(EggTerrainSync), "ServerSpawnFleshPickup", missing, typeof(Vector3), typeof(Vector3), typeof(float), typeof(byte));
+            Method(typeof(EggTerrainSync), "ServerReportMinedLayers", missing);
             Method(typeof(EggShellSync), "ServerProcessPeel", missing, typeof(int), typeof(NetworkIdentity), typeof(NetworkConnectionToClient), typeof(bool), typeof(Vector3));
             Method(typeof(WorldSeed), "EggSalt", missing);
             Property(typeof(RunRecord), "RunId", missing);
             Field(typeof(BreakManager), "_endGameStarted", missing);
             Property(typeof(BreakManager), "Network_eggTouchdownTime", missing);
+            Property(typeof(BreakManager), "Clock", missing);
+            Method(typeof(DayClock), "Unfreeze", missing);
+            Method(typeof(DayClock), "Resume", missing);
 
             Method(typeof(LocalizationManager), "GetText", missing, typeof(string), typeof(System.Random), typeof(string));
             Method(typeof(GameManager), "BackToMenu", missing);

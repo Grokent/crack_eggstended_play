@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.3.0
+
+- Added three more Overtime shop catalogs: **OVERTIME²**, **OVERTIME³** and **LIFETIME**.
+- **OVERTIME** now sells Thumper Mk I, Chomper Mk I and Mining Rig Mk I.
+- **OVERTIME²** sells Thumper Mk II, Chomper Mk II and Mining Rig Mk II.
+- **OVERTIME³** sells Wrecker Mk I, Melter Mk I and Mining Rig Mk III.
+- **LIFETIME** sells Wrecker Mk II and Melter Mk II, plus the Dynamite Launcher and
+  Dynamite Mk III (two per day).
+- Tools use the game's incremental prices; mining rigs cost **double** their incremental
+  price: Mining Rig Mk I $500, Mk II $1,800, Mk III $5,000. Every item is limited to one
+  purchase per day and uses the game's own authored item renders as its store icon.
+- All three rigs use the same story-mode behaviour (no bin or hose, loose flesh and peeled
+  shell, layer descent, containment protection, auto-detach, wrench repair); only their
+  built-in mining radius and dig rate differ.
+- The Overtime catalogs now unlock one tier at a time: 100 shells → 100 tissue for
+  **OVERTIME**, $3,250 bone → 12 parasites for **OVERTIME²**, $7,000 calcium → 60 crystal
+  deposits for **OVERTIME³**, and $1,450 gold → breaching the containment plating for
+  **LIFETIME**.
+- The deposit machine's conveyor pickup trigger is 1 m wider on each horizontal side
+  (`[Deposit] BeltReachExtra`, default `1.0`; set `0` for vanilla), so buckets are pulled in
+  from slightly farther away.
+- Planted mining rigs are now detached and thrown off the egg during the ending reset, so
+  they can no longer be sealed inside the replacement egg. Broken and finished rigs are
+  included.
+- Fixed the workday clock staying stopped after the replacement egg arrived. The ending
+  freezes the day clock and that freeze survived the checkpoint load; it is now cleared
+  during the reset and the clock resumes when the hatch opens.
+- Repeat eggs no longer reset the Overtime work-order chain. The hatch only jumps to the
+  first shell order when the chain has not started, so progress and already unlocked shop
+  tiers survive later endings.
+- Every Overtime work order now pays a one-time crew reward: $500 shells, $750 tissue,
+  $4,000 bone, $6,000 parasites, $7,500 calcium, $10,000 crystals, $8,000 gold, and $25,000
+  for breaching containment.
+
 ## 0.2.0
 
 - Added the OVERTIME (tier 7) story shop catalog, unlocked by two new work orders after the

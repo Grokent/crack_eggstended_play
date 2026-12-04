@@ -47,6 +47,8 @@ namespace CrackEggstendedPlay
         private static FieldInfo _spotNormal;
         private static FieldInfo _heldMaxDurability;
         private static FieldInfo _heldWorldInfoKey;
+        private static readonly FieldInfo _workRadiusField = AccessTools.Field(typeof(MiningRig), "_workRadius");
+        private static readonly FieldInfo _digRateField = AccessTools.Field(typeof(MiningRig), "_digRate");
         private static FieldInfo _detachAtField;
         private static FieldInfo _spentSpotsField;
         private static FieldInfo _floorBittenField;
@@ -170,21 +172,49 @@ namespace CrackEggstendedPlay
                 {
                     continue;
                 }
-                if (_heldMaxDurability != null &&
-                    (int)_heldMaxDurability.GetValue(prefab) < RepairMaxDurability)
-                {
-                    _heldMaxDurability.SetValue(prefab, RepairMaxDurability);
-                }
-                // HeldItem.ShowInfo is false without a world info key, which is why the
-                // world-info panel never appeared over the rig.
-                if (_heldWorldInfoKey != null)
-                {
-                    _heldWorldInfoKey.SetValue(prefab, "Info_MiningRig");
-                }
-                if (prefab.GetComponent<MiningRigRepair>() == null)
-                {
-                    prefab.gameObject.AddComponent<MiningRigRepair>();
-                }
+                EnsureStoryPrefab(prefab);
+                float radius = _workRadiusField != null ? (float)_workRadiusField.GetValue(prefab) : 0f;
+                float rate = _digRateField != null ? (float)_digRateField.GetValue(prefab) : 0f;
+                EggstendedPlayPlugin.Log?.LogInfo(
+                    "[Rig] story prefab " + prefab.name +
+                    ": workRadius=" + radius.ToString("0.##") +
+                    " digRate=" + rate.ToString("0.###") + ".");
+            }
+        }
+
+        /// <summary>
+        /// Gives one rig prefab the story-mode durability, world-info key and repair
+        /// component. Called for every rig found in Resources/Incremental/Rigs and again
+        /// for each rig sold in the shop, so Mk II and Mk III cannot miss the setup.
+        /// </summary>
+        internal static void EnsureStoryPrefab(MiningRig prefab)
+        {
+            if (prefab == null)
+            {
+                return;
+            }
+            if (_heldMaxDurability == null)
+            {
+                _heldMaxDurability = AccessTools.Field(typeof(HeldItem), "maxDurability");
+            }
+            if (_heldWorldInfoKey == null)
+            {
+                _heldWorldInfoKey = AccessTools.Field(typeof(HeldItem), "worldInfoKey");
+            }
+            if (_heldMaxDurability != null &&
+                (int)_heldMaxDurability.GetValue(prefab) < RepairMaxDurability)
+            {
+                _heldMaxDurability.SetValue(prefab, RepairMaxDurability);
+            }
+            // HeldItem.ShowInfo is false without a world info key, which is why the
+            // world-info panel never appeared over the rig.
+            if (_heldWorldInfoKey != null)
+            {
+                _heldWorldInfoKey.SetValue(prefab, "Info_MiningRig");
+            }
+            if (prefab.GetComponent<MiningRigRepair>() == null)
+            {
+                prefab.gameObject.AddComponent<MiningRigRepair>();
             }
         }
 
@@ -516,6 +546,60 @@ namespace CrackEggstendedPlay
             _serverLeaveTank?.Invoke(rig, null);
             rig.Network_fellOff = true;
             _serverPopOff?.Invoke(rig, new object[] { true });
+        }
+
+        /// <summary>
+        /// The ending reset removes the egg, scaffolds and tools. Any rig still planted on
+        /// the old egg would be sealed inside the replacement egg, so pop every planted rig
+        /// off the surface before the checkpoint is saved. Works for broken and finished
+        /// rigs too, which the normal auto-detach path deliberately leaves planted.
+        /// </summary>
+        internal static int ServerDetachAllRigs()
+        {
+            if (!NetworkServer.active)
+            {
+                return 0;
+            }
+
+            MethodInfo popOff = _serverPopOff ?? AccessTools.Method(typeof(MiningRig), "ServerPopOff");
+            MethodInfo leaveTank = _serverLeaveTank ?? AccessTools.Method(typeof(MiningRig), "ServerLeaveTank");
+            MiningRig[] rigs = UnityEngine.Object.FindObjectsByType<MiningRig>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int detached = 0;
+            for (int i = 0; i < rigs.Length; i++)
+            {
+                MiningRig rig = rigs[i];
+                if (rig == null || !rig.IsPlanted)
+                {
+                    continue;
+                }
+                try
+                {
+                    // Undo the planted-phase trigger so the rig collides with the egg on
+                    // the way down instead of falling through it.
+                    Collider collider = rig.GetComponent<Collider>();
+                    if (collider != null)
+                    {
+                        collider.isTrigger = false;
+                    }
+                    leaveTank?.Invoke(rig, null);
+                    rig.Network_fellOff = true;
+                    popOff?.Invoke(rig, new object[] { true });
+                    detached++;
+                }
+                catch (Exception ex)
+                {
+                    EggstendedPlayPlugin.Log?.LogWarning(
+                        "[Rig] couldn't detach " + rig.name + " for the reset: " + ex.Message);
+                }
+            }
+
+            if (detached > 0)
+            {
+                EggstendedPlayPlugin.Log?.LogInfo(
+                    "[Rig] detached " + detached + " planted rig(s) before the overtime reset.");
+            }
+            return detached;
         }
 
         private static void OnChunkLoose(int chunkId)
