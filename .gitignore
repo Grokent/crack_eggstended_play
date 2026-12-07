@@ -28,5 +28,10 @@ docs/source.png
 coat_mask_*.png
 robineggcoat
 
+# Python bytecode from local tooling
+__pycache__/
+*.py[cod]
+*.pyo
+
 # OS
 .DS_Store
